@@ -1,30 +1,25 @@
-# AxisTune 1.0.0 · 鼠标角度校准
+# AxisTune 1.0.0
 
-从左往右拉枪时，准星总是慢慢向上或向下跑？可以先试试自己的握姿会带来多大的横移偏差。
+**Windows 10 / 11 x64** · 简体中文 · 便携版
 
-AxisTune 是 Windows 的中文鼠标角度工具。用平时的握法在鼠标垫上左右往返三次，就能看到横移轨迹。灰色显示实测结果，蓝色预览校准后的方向。可以直接输入角度，精确到 0.1°，也可以把常用角度存成方案。
+AxisTune 根据鼠标横移轨迹计算建议校准角度，支持以 0.1° 为步长微调。测量、预览和保存方案均无需安装驱动。
 
-## 测量和调校
+| 下载 | 内容 | 大小 |
+| --- | --- | ---: |
+| [**Windows x64 便携版**](https://github.com/nicedayzhu/AxisTune/releases/download/v1.0.0/AxisTune-v1.0.0-win-x64.zip) | 常规启动 `AxisTune.exe`，只读体验 `Preview.cmd` | 586.7 KiB |
+| [源码包](https://github.com/nicedayzhu/AxisTune/releases/download/v1.0.0/AxisTune-v1.0.0-source.zip) | 项目源码、构建脚本、测试与文档 | 928.8 KiB |
+| [SHA-256 校验文件](https://github.com/nicedayzhu/AxisTune/releases/download/v1.0.0/SHA256SUMS.txt) | 校验上述两个 ZIP 文件 | 187 B |
 
-默认连续测量。点轨迹区开始，按平时的幅度左右横移，看到稳定后用右键或空格暂停。点一下就能继续。「快速」模式在结果稳定后自动停止。
+## 版本要点
 
-「高级调校」单独放在工具栏里。它提供 7 种加速曲线和关闭选项，可按水平、垂直分开调整，还能修改灵敏度比例、吸附、平滑、DPI 归一化和采样间隔。调校方案与角度分开保存。右侧可预览灵敏度、速度及增益的稳态响应。
+- **角度校准**　支持连续与快速测量，可在同一视图对比横移轨迹与校准预览。
+- **高级调校**　提供 7 种加速曲线，支持分别调整水平和垂直方向。34 个数值参数均附调节说明与 CS2 示例，悬停或按 `F1` 查看。
+- **设备状态**　离线预览会显示具体原因。悬停在不可用的「应用调校」按钮上，可查看当前限制和处理方法。
 
-**不熟悉参数时，把鼠标停在上面。** 数值说明包含用途、默认值、调大和调小的影响，以及一个 CS2 示例。比如上下微调经常过头，试试将「纵横比」调为 0.9。默认设置下，上下移动少 10%，左右不变。键盘选中后按 `F1` 查看，按 `Esc` 收起。
+## 运行要求与限制
 
-![纵横比的参数说明与两条响应曲线](images/help-ratio.png)
+运行程序需要 [.NET Framework 4.8](https://dotnet.microsoft.com/download/dotnet-framework/net48) 和 [Visual C++ v14 x64 运行库](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)。系统级校准依赖 [Raw Accel v1.7.1](https://github.com/RawAccelOfficial/rawaccel/releases/tag/v1.7.1)，首次安装驱动后需重启 Windows。
 
-**「离线预览」旁会显示原因。** 悬停或点击状态可查看可用操作。没有安装驱动、尚未选择鼠标、驱动未就绪时都有对应提示。离线与网络无关，仍能测量、比较曲线、保存方案。灰色的「应用调校」也可以悬停查看原因。
+随附驱动保留微软签名，主程序与上游安装器未签名。本版通过 283 项自动检查。驱动写入与撤销使用模拟设备验证，实际驱动读写和游戏手感仍待实机验证。
 
-[两个离线练习和参数图解](TUNING.md) · [深色模式说明](images/help-snap-dark.png) · [完整验证记录](VALIDATION.md)
-
-## 安装与使用
-
-**先测量，满意再应用。** 程序支持浅色和深色界面，测量与预览无需安装驱动。要在系统中生效，需要安装随包的官方 Raw Accel 驱动并重启。只应用角度会保留已有的灵敏度和加速设置，写入后核对结果，并支持逐步撤销。
-
-- 系统需要 Windows 10 / 11 x64、.NET Framework 4.8、Visual C++ v14 x64 运行库。
-- 下载 [AxisTune-v1.0.0-win-x64.zip](https://github.com/nicedayzhu/AxisTune/releases/download/v1.0.0/AxisTune-v1.0.0-win-x64.zip)，核对 SHA-256，完整解压后运行 `AxisTune.exe`。只想测试可双击 `Preview.cmd`，它会关闭驱动安装和写入入口。具体步骤和卸载方法见 `PLAYER-GUIDE.txt`。
-- AxisTune 是独立的第三方工具。自动化测试中的写入和撤销使用模拟设备。实际驱动写入、回读和游戏中的表现仍需实机验证。旋转会影响 Windows 桌面和其他使用该鼠标的程序，不会改写鼠标固件。相同设备 ID 的鼠标共用设置。请遵守平台、游戏与赛事规则。
-- 官方驱动文件有微软签名，主程序和安装器尚未签名。请核对来源。项目没有账号、遥测或在线同步。
-
-感谢 [Raw Accel](https://github.com/RawAccelOfficial/rawaccel/releases/tag/v1.7.1) 与 [Newtonsoft.Json](https://github.com/JamesNK/Newtonsoft.Json) 的开发者。欢迎反馈系统版本、鼠标型号、回报率、操作步骤和实际结果。截图前请遮挡个人路径和设备标识。
+[使用指南](INSTALLATION.md) · [调校图解](TUNING.md) · [验证记录](VALIDATION.md) · [完整变更](https://github.com/nicedayzhu/AxisTune/compare/v1.0.0-rc.2...v1.0.0)

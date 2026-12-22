@@ -114,6 +114,7 @@ Write-ChecksumFile $package @(Get-RelativePackageFiles $package)
 $sourceFiles = $notices + @(
     '.editorconfig','.gitattributes','.gitignore','AxisTune.sln','Directory.Build.props','README.md','PLAYER-GUIDE.txt',
     'docs/ARCHITECTURE.md','docs/VALIDATION.md','docs/RELEASE.md','docs/TUNING.md',
+    'docs/INSTALLATION.md','docs/DEVELOPMENT.md','docs/images/axistune.png',
     'docs/images/start.png','docs/images/light.png','docs/images/dark.png',
     'docs/images/live.png','docs/images/response.png','docs/images/tuning.png',
     'docs/images/tune-offline.png','docs/images/tune-natural.png','docs/images/tune-ratios.png',
