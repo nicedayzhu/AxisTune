@@ -1,6 +1,6 @@
 # AxisTune
 
-[下载 Windows x64 预发布版](https://github.com/nicedayzhu/AxisTune/releases/tag/v1.0.0-rc.2) · [高级调校图解](docs/TUNING.md) · [玩家指南](PLAYER-GUIDE.txt)
+[下载 AxisTune 1.0.0 · Windows x64](https://github.com/nicedayzhu/AxisTune/releases/download/v1.0.0/AxisTune-v1.0.0-win-x64.zip) · [发行说明与校验值](https://github.com/nicedayzhu/AxisTune/releases/tag/v1.0.0) · [高级调校图解](docs/TUNING.md) · [玩家指南](PLAYER-GUIDE.txt)
 
 给习惯横向拉枪的玩家用的鼠标角度校准工具。用平时的握姿左右横移，先看实测轨迹，再比较校准预览。测量、存方案、看曲线都可以在没有 Raw Accel 驱动的电脑上完成。
 
@@ -10,7 +10,7 @@
 
 ## 开始测量
 
-Windows 10 / 11 x64，**1.0.0 RC 2 候选版**。下载 `AxisTune-v1.0.0-rc.2-win-x64.zip`，完整解压到新目录。
+适用于 Windows 10 / 11 x64。下载 `AxisTune-v1.0.0-win-x64.zip`，核对 [SHA-256](https://github.com/nicedayzhu/AxisTune/releases/download/v1.0.0/SHA256SUMS.txt)，完整解压到新目录。
 
 - **只想体验**，打开 `Preview.cmd` 或运行 `AxisTune.exe --preview`。体验模式关闭安装、写入、撤销和登录恢复，使用独立的本地方案目录。
 - **日常使用**，打开 `AxisTune.exe`。启动时不会安装驱动。即使没有驱动，也能保存角度和高级调校方案。
@@ -25,13 +25,17 @@ Windows 10 / 11 x64，**1.0.0 RC 2 候选版**。下载 `AxisTune-v1.0.0-rc.2-wi
 
 ## 高级调校
 
-**只想修正横移偏角，留在首页即可。** 如果慢速瞄准合适、快速转身不够远，可以试「自然」曲线。上下微调过快则可以试「纵横比」。[图解指南](docs/TUNING.md)给出两个可复现的离线练习和五张实图。
+**只想修正横移偏角，留在首页即可。** 如果慢速瞄准合适、快速转身不够远，可以试「自然」曲线。上下微调过快则可以试「纵横比」。[图解指南](docs/TUNING.md)里有两个可以照做的离线练习。
 
-「离线预览」表示没有读到所选鼠标的驱动配置，和联网状态无关。可以查看曲线、保存方案，桌面和游戏中的鼠标移动保持不变。「只读体验」会额外关闭驱动安装和写入功能。
+**把鼠标停在参数名、输入框或单位上**，就能看到它的用途、调大和调小的影响、默认值和 CS2 例子。选项也有各自的说明。键盘选中控件后按 `F1` 查看，按 `Esc` 收起。
+
+![纵横比的说明和 CS2 示例](docs/images/help-ratio.png)
+
+**「离线预览」和联网状态无关。** 标题旁会标明具体原因，比如未安装驱动、驱动未就绪或尚未选择鼠标。悬停或点击这行状态可以查看下一步。预览和保存都不会改变桌面或游戏里的鼠标手感。「只读体验」还会关闭安装和写入入口。
 
 点击工具栏「高级调校」进入第二页，修改参数后先看右侧响应图。点「保存方案」可保存 16 组命名调校。调校方案不含旋转角度和设备标识，可在载入后重新核对设备参数。
 
-![分轴调校与响应预览](docs/images/tuning.png)
+[分轴调校](docs/images/tuning.png) · [深色模式下的角度吸附说明](docs/images/help-snap-dark.png) · [离线原因](docs/images/help-offline.png)
 
 | 页面 | 可以调什么 |
 | --- | --- |
@@ -50,6 +54,7 @@ Windows 10 / 11 x64，**1.0.0 RC 2 候选版**。下载 `AxisTune-v1.0.0-rc.2-wi
 - 建议角度反映本次动作、握姿与鼠标共同造成的偏移，不能直接测出鼠标内部传感器的物理安装角。手腕动作、角度吸附、非等比缩放和其他驱动都会影响结果。
 - 默认配置或共享配置会复制成设备专用配置。原有 DPI、回报率和曲线参数继续保留。Raw Accel 识别为同一个设备 ID 的鼠标会共用设置。
 - 绝对定位、部分虚拟机和远程桌面输入无法测量。请遵守游戏、平台和赛事规则。项目不承诺任何反作弊系统的兼容性。
+- [1.0.0 的验证记录](docs/VALIDATION.md)包含 283 项自动检查。写入与撤销使用模拟设备，实际驱动读写和游戏中的手感仍待实机验证。
 - 没有账号、遥测或后台常驻服务。只处理前台测量所需的位移，不保存原始轨迹。角度方案、调校方案、偏好和配置备份保存在 `%LOCALAPPDATA%\AxisTune`。只读体验使用该目录下的 `Preview` 子目录。驱动工作独立于窗口。
 
 ## 恢复原状
@@ -66,7 +71,7 @@ Windows 10 / 11 x64，**1.0.0 RC 2 候选版**。下载 `AxisTune-v1.0.0-rc.2-wi
 
 ## 从源码构建
 
-复现本次发行包请使用 `v1.0.0-rc.2` 标签或 [RC 2 源码包](https://github.com/nicedayzhu/AxisTune/releases/download/v1.0.0-rc.2/AxisTune-v1.0.0-rc.2-source.zip)。`main` 分支另有后续更新的图解指南。
+复现本次发行包请使用 `v1.0.0` 标签或 [1.0.0 源码包](https://github.com/nicedayzhu/AxisTune/releases/download/v1.0.0/AxisTune-v1.0.0-source.zip)。
 
 需要 Windows x64、.NET SDK 10、.NET Framework 4.8 Developer Pack、上述运行库和 PowerShell。使用发行时已验证的图标。只有重新绘制图标时才需要运行 `tools\Icon.ps1`。
 
@@ -77,7 +82,7 @@ dotnet build AxisTune.sln -c Release -warnaserror
 .\tools\Release.ps1
 ```
 
-也可直接运行 `.\tools\Release.ps1 -Archive C:\Downloads\RawAccel_v1.7.1.zip` 指定已下载的官方包。本版生成物位于 `dist\AxisTune-v1.0.0-rc.2`。脚本核对原版压缩包和签名、构建程序、运行测试，并按固定清单分别打包。整个过程不会安装驱动或写入本机鼠标设置。
+也可直接运行 `.\tools\Release.ps1 -Archive C:\Downloads\RawAccel_v1.7.1.zip` 指定已下载的官方包。本版生成物位于 `dist\AxisTune-v1.0.0`。脚本核对原版压缩包和签名、构建程序、运行测试，并按固定清单分别打包。整个过程不会安装驱动或写入本机鼠标设置。
 
 ## 许可与致谢
 

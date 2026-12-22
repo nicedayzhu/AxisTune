@@ -9,6 +9,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace AxisTune
@@ -31,12 +32,14 @@ namespace AxisTune
 
         void InitTuning()
         {
+            InitGuides();
             tuneDelay.Tick += (_, __) => PreviewTuning();
             ResponseChart.Readout += message => TuneReadout.Text = message;
         }
         void DisposeTuning()
         {
             tuneDelay.Stop();
+            DismissGuide();
             sampler?.Dispose();
             sampler = null;
         }
@@ -60,8 +63,6 @@ namespace AxisTune
             Main.Visibility = Visibility.Collapsed;
             TunePage.Visibility = Visibility.Visible;
             DriverButton.IsEnabled = SettingsButton.IsEnabled = false;
-            TuneTarget.Text = TuneConnected ? device.Label + "   ·   " + Angles.CurrentLabel(device.Angle) : "离线预览";
-            TuneTarget.ToolTip = TuneConnected ? device.Id : "预览和保存无需安装驱动";
             var initial = TuneConnected ? device.Tune : new Tuning();
             sourceStamp = initial.Stamp();
             if (!resumeEdit)
@@ -79,6 +80,7 @@ namespace AxisTune
             if (!InTune || busy || HasPanel)
                 return;
             tuneDelay.Stop();
+            DismissGuide();
             TunePage.Visibility = Visibility.Collapsed;
             Main.Visibility = Visibility.Visible;
             UpdateView();
@@ -168,10 +170,12 @@ namespace AxisTune
                 TuneMessage(previewError ?? "正在更新预览…", true);
             else if (staleDevices)
                 TuneMessage("鼠标连接发生了变化。可先保存方案，再返回首页刷新。", true);
-            else if (previewOnly || !state.Ready)
-                TuneMessage("仅预览，可在本机保存方案。调校方案不包含旋转角度。");
+            else if (previewOnly)
+                TuneMessage("只读体验可预览和保存方案，桌面和游戏中的鼠标手感保持不变。");
+            else if (!state.Ready)
+                TuneMessage("可预览和保存方案，桌面和游戏中的鼠标手感保持不变。");
             else if (!TuneConnected)
-                TuneMessage("可离线预览。应用前请先返回首页选择鼠标。");
+                TuneMessage(state.Targets.Count == 0 ? "请连接鼠标，返回首页刷新设备。" : "应用前请返回首页选择鼠标。可以先保存当前方案。");
             else if (!Angles.Valid(device.Angle))
                 TuneMessage("当前角度超出 ±45°，请先在原工具中恢复。", true);
             else if (editTune.Bypass)
@@ -180,6 +184,7 @@ namespace AxisTune
                 TuneMessage("已读取生效参数。修改后可预览，确认应用后生效。");
             else
                 TuneMessage("正在预览。应用调校将保留当前生效角度 " + Angles.CurrentLabel(device.Angle) + "。");
+            RefreshGuides();
         }
 
         void TuneTab(object sender, RoutedEventArgs e)
@@ -200,6 +205,7 @@ namespace AxisTune
         void RestoreSelection() => ((RadioButton)TuneTabs.Children[section]).IsChecked = true;
         void BuildFields()
         {
+            ClearFieldGuides();
             RestoreSelection();
             TuneFields.Children.Clear();
             TuneScroll.ScrollToTop();
@@ -218,6 +224,7 @@ namespace AxisTune
                     DeviceFields();
                     break;
             }
+            RefreshGuides();
         }
 
 
@@ -233,21 +240,21 @@ namespace AxisTune
             line.SetResourceReference(BackgroundProperty, "Line");
             TuneFields.Children.Add(line);
         }
-        void Field(string name, FrameworkElement control, string hint = null)
+        void Field(TuneTopic key, string name, FrameworkElement control, FrameworkElement editor = null)
         {
-            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 9) };
+            var row = new DockPanel { Margin = new Thickness(0, 0, 0, 9), Background = Brushes.Transparent };
             var label = Paragraph(name, 0, "Text");
             label.VerticalAlignment = VerticalAlignment.Center;
             label.Margin = new Thickness(0, 0, 10, 0);
-            if (!string.IsNullOrEmpty(hint))
-                row.ToolTip = label.ToolTip = control.ToolTip = hint;
+            GuideTo(row, key, editor: editor);
             DockPanel.SetDock(control, Dock.Right);
             row.Children.Add(control);
             row.Children.Add(label);
             TuneFields.Children.Add(row);
         }
-        void Number(string name, double initial, Action<double> set, string unit = "", string help = null, bool integer = false)
+        void Number(TuneTopic key, double initial, Action<double> set, string unit = "", bool integer = false)
         {
+            string name = TuneGuide.Describe(key, editTune, verticalAxis).Title;
             var input = new TextBox
             {
                 Style = (Style)FindResource("Entry"),
@@ -283,9 +290,9 @@ namespace AxisTune
             suffix.Width = 40;
             suffix.Margin = new Thickness(9, 0, 0, 0);
             group.Children.Add(suffix);
-            Field(name, group, help);
+            Field(key, name, group, input);
         }
-        void Choice(string name, string[] options, int selected, Action<int> changeValue, int columns = 0, string help = null)
+        void Choice(TuneTopic key, string name, string[] options, int selected, Action<int> changeValue, int columns = 0)
         {
             bool full = columns > 0;
             var choices = new UniformGrid { Columns = full ? columns : options.Length };
@@ -315,10 +322,15 @@ namespace AxisTune
                         PreviewTuning();
                         return;
                     }
+                    bool keepFocus = button.IsKeyboardFocused;
                     changeValue(index);
                     BuildFields();
                     PreviewTuning();
+                    // Dynamic options replace their controls. Keep Tab and F1 on the chosen option.
+                    if (keepFocus)
+                        helpTargets.Find(t => t.Topic == key && t.Option == index)?.Owner.Focus();
                 };
+                GuideTo(button, key, i);
                 choices.Children.Add(button);
             }
             if (full)
@@ -327,17 +339,16 @@ namespace AxisTune
                 TuneFields.Children.Add(frame);
             }
             else
-                Field(name, frame, help);
+                Field(key, name, frame);
         }
         void CurveFields()
         {
             var t = editTune;
-            Choice("计算方式", new[] { "整体", "分开 X / Y" }, t.Separate ? 1 : 0, i => { t.Separate = i == 1; verticalAxis = false; },
-                help: "整体模式按合成速度计算。分开模式下每个方向单独计算加速。");
+            Choice(TuneTopic.Calculation, "计算方式", new[] { "整体", "分开 X / Y" }, t.Separate ? 1 : 0, i => { t.Separate = i == 1; verticalAxis = false; });
             if (t.Separate)
-                Choice("编辑轴", new[] { "水平 X", "垂直 Y" }, verticalAxis ? 1 : 0, i => verticalAxis = i == 1);
+                Choice(TuneTopic.Axis, "编辑轴", new[] { "水平 X", "垂直 Y" }, verticalAxis ? 1 : 0, i => verticalAxis = i == 1);
             var c = t.Separate && verticalAxis ? t.Y : t.X;
-            Choice("曲线", ResponseCurve.Names, (int)c.Kind, i =>
+            Choice(TuneTopic.Curve, "曲线", ResponseCurve.Names, (int)c.Kind, i =>
             {
                 var kind = (CurveKind)i;
                 if (kind == CurveKind.Classic && c.ClassicPower == 2)
@@ -355,12 +366,12 @@ namespace AxisTune
             {
                 Hint("当前未启用加速。只调整鼠标角度时，保留此选项即可。");
                 Rule();
-                Hint("想试试速度变化，可以从「自然」开始。切换曲线或修改参数后，右侧会显示快慢移动时的响应。");
+                Hint("悬停查看说明和 CS2 示例。键盘选中后按 F1。");
                 return;
             }
             if (c.Kind == CurveKind.Table)
             {
-                Choice("纵轴含义", new[] { "灵敏度", "输出速度" }, c.Gain ? 1 : 0, i => c.Gain = i == 1);
+                Choice(TuneTopic.TableKind, "纵轴含义", new[] { "灵敏度", "输出速度" }, c.Gain ? 1 : 0, i => c.Gain = i == 1);
                 var box = new TextBox
                 {
                     Style = (Style)FindResource("Entry"),
@@ -375,59 +386,59 @@ namespace AxisTune
                 };
                 AutomationProperties.SetName(box, "查找表数据");
                 box.TextChanged += (_, __) => { c.Points = box.Text; QueuePreview(); };
+                GuideTo(box, TuneTopic.Table);
                 TuneFields.Children.Add(box);
                 Hint("每行一组「输入速度," + (c.Gain ? "输出速度" : "灵敏度倍率") + "」，也可用分号分隔。支持 2 至 257 个点，输入速度须大于 0 且递增。");
                 return;
             }
-            Choice("曲线定义", new[] { "灵敏度", "增益" }, c.Gain ? 1 : 0, i => c.Gain = i == 1,
-                help: "增益指输出速度随输入速度变化的斜率。切换后按新含义解释参数。");
+            Choice(TuneTopic.Definition, "曲线定义", new[] { "灵敏度", "增益" }, c.Gain ? 1 : 0, i => c.Gain = i == 1);
             string speed = t.Dpi > 0 ? "in/s" : "c/ms";
-            void Threshold() => Number("起始速度", c.Threshold, v => c.Threshold = v, speed, "低于该速度时不加速。");
+            void Threshold() => Number(TuneTopic.Threshold, c.Threshold, v => c.Threshold = v, speed);
             if (c.Kind == CurveKind.Linear || c.Kind == CurveKind.Classic || c.Kind == CurveKind.Power)
             {
-                Choice("限制方式", new[] { "输出", "输入", "双限" }, (int)c.Cap, i => c.Cap = (LimitKind)i);
+                Choice(TuneTopic.Cap, "限制方式", new[] { "输出", "输入", "双限" }, (int)c.Cap, i => c.Cap = (LimitKind)i);
                 if (c.Kind == CurveKind.Power)
                 {
                     if (c.Cap != LimitKind.Both)
-                        Number("缩放", c.Scale, v => c.Scale = v);
-                    Number("幂指数", c.Power, v => c.Power = v);
-                    Number("起始倍率", c.OutputOffset, v => c.OutputOffset = v, "×");
+                        Number(TuneTopic.Scale, c.Scale, v => c.Scale = v);
+                    Number(TuneTopic.Power, c.Power, v => c.Power = v);
+                    Number(TuneTopic.OutputOffset, c.OutputOffset, v => c.OutputOffset = v, "×");
                 }
                 else
                 {
                     if (c.Cap != LimitKind.Both)
-                        Number("加速度", c.Rate, v => c.Rate = v);
+                        Number(TuneTopic.Rate, c.Rate, v => c.Rate = v);
                     if (c.Kind == CurveKind.Classic)
-                        Number("经典指数", c.ClassicPower, v => c.ClassicPower = v, "", "指数为 2 时等同于线性。");
+                        Number(TuneTopic.ClassicPower, c.ClassicPower, v => c.ClassicPower = v, "");
                     Threshold();
                 }
                 if (c.Cap != LimitKind.Output)
-                    Number("输入上限", c.CapX, v => c.CapX = v, speed);
+                    Number(TuneTopic.CapX, c.CapX, v => c.CapX = v, speed);
                 if (c.Cap != LimitKind.Input)
-                    Number("输出上限", c.CapY, v => c.CapY = v, "×");
+                    Number(TuneTopic.CapY, c.CapY, v => c.CapY = v, "×");
                 Hint(c.Cap == LimitKind.Both ? "双限模式根据两个上限反算曲线强度。" : "单个上限设为 0 表示不限制。");
             }
             else if (c.Kind == CurveKind.Natural)
             {
-                Number("衰减率", c.Decay, v => c.Decay = v);
+                Number(TuneTopic.Decay, c.Decay, v => c.Decay = v);
                 Threshold();
-                Number("渐近倍率", c.Limit, v => c.Limit = v, "×");
+                Number(TuneTopic.Limit, c.Limit, v => c.Limit = v, "×");
                 Hint("速度越快，曲线越接近设定倍率。衰减率决定接近的快慢。");
             }
             else
             {
                 if (c.Kind == CurveKind.Jump)
                 {
-                    Number("跳变速度", c.CapX, v => c.CapX = v, speed);
-                    Number("跳变倍率", c.CapY, v => c.CapY = v, "×");
+                    Number(TuneTopic.JumpSpeed, c.CapX, v => c.CapX = v, speed);
+                    Number(TuneTopic.JumpRatio, c.CapY, v => c.CapY = v, "×");
                 }
                 else
                 {
-                    Number("同步速度", c.SyncSpeed, v => c.SyncSpeed = v, speed);
-                    Number("伽马", c.Gamma, v => c.Gamma = v);
-                    Number("动力系数", c.Motivity, v => c.Motivity = v);
+                    Number(TuneTopic.SyncSpeed, c.SyncSpeed, v => c.SyncSpeed = v, speed);
+                    Number(TuneTopic.Gamma, c.Gamma, v => c.Gamma = v);
+                    Number(TuneTopic.Motivity, c.Motivity, v => c.Motivity = v);
                 }
-                Number("平滑度", c.Smooth, v => c.Smooth = v);
+                Number(TuneTopic.Smooth, c.Smooth, v => c.Smooth = v);
                 Hint("平滑度可设为 0 至 1，控制曲线过渡形状。");
             }
         }
@@ -436,46 +447,46 @@ namespace AxisTune
         void SensitivityFields()
         {
             var t = editTune;
-            Number("灵敏度倍率", t.Multiplier, v => t.Multiplier = v, "×", "输出 DPI 除以 1000。");
-            Number("纵横比   Y / X", t.Yx, v => t.Yx = v, "×", "垂直灵敏度相对于水平灵敏度。");
-            Number("向左倍率   L / R", t.Lr, v => t.Lr = v, "×", "仅改变向左移动时的水平分量。");
-            Number("向上倍率   U / D", t.Ud, v => t.Ud = v, "×", "仅改变向上移动时的垂直分量。");
+            Number(TuneTopic.Multiplier, t.Multiplier, v => t.Multiplier = v, "×");
+            Number(TuneTopic.Yx, t.Yx, v => t.Yx = v, "×");
+            Number(TuneTopic.Lr, t.Lr, v => t.Lr = v, "×");
+            Number(TuneTopic.Ud, t.Ud, v => t.Ud = v, "×");
             Hint(t.Dpi > 0 ? "设备 DPI 归一化已开启。实际基础倍率等于灵敏度倍率 × 1000 ÷ 设备 DPI。" : "方向倍率均为 1 时，四个方向保持一致。");
             Rule();
-            Number("角度吸附", t.Snap, v => t.Snap = v, "°", "0 至 45 度。将接近水平或垂直的移动吸附到该方向。");
-            Number("输入速度上限", t.MaxSpeed, v => t.MaxSpeed = v, t.Dpi > 0 ? "in/s" : "c/ms", "0 表示不限制。");
+            Number(TuneTopic.Snap, t.Snap, v => t.Snap = v, "°");
+            Number(TuneTopic.MaxSpeed, t.MaxSpeed, v => t.MaxSpeed = v, t.Dpi > 0 ? "in/s" : "c/ms");
             Hint("吸附会拉直接近轴线的轨迹。测量传感器角度前，请将吸附设为 0，方向倍率设为 1。");
         }
         void DirectionFields()
         {
             var t = editTune;
-            Number("X 输入权重", t.DomainX, v => t.DomainX = v, "×");
-            Number("Y 输入权重", t.DomainY, v => t.DomainY = v, "×");
-            Number("X 输出权重", t.RangeX, v => t.RangeX = v, "×");
-            Number("Y 输出权重", t.RangeY, v => t.RangeY = v, "×");
+            Number(TuneTopic.DomainX, t.DomainX, v => t.DomainX = v, "×");
+            Number(TuneTopic.DomainY, t.DomainY, v => t.DomainY = v, "×");
+            Number(TuneTopic.RangeX, t.RangeX, v => t.RangeX = v, "×");
+            Number(TuneTopic.RangeY, t.RangeY, v => t.RangeY = v, "×");
             if (!t.Separate)
-                Number("距离范数   Lp", t.Norm, v => t.Norm = v, "", "2 代表欧氏距离，1 代表曼哈顿距离。");
+                Number(TuneTopic.Norm, t.Norm, v => t.Norm = v, "");
             Hint("输入权重影响曲线取样的速度，输出权重改变加速幅度。");
             Rule();
-            Number("输入平滑", t.InputMs, v => t.InputMs = v, "ms");
-            Number("倍率平滑", t.ScaleMs, v => t.ScaleMs = v, "ms");
-            Number("输出平滑", t.OutputMs, v => t.OutputMs = v, "ms");
+            Number(TuneTopic.InputMs, t.InputMs, v => t.InputMs = v, "ms");
+            Number(TuneTopic.ScaleMs, t.ScaleMs, v => t.ScaleMs = v, "ms");
+            Number(TuneTopic.OutputMs, t.OutputMs, v => t.OutputMs = v, "ms");
             Hint("按半衰期设置，0 代表关闭。较长的平滑时间可能使快速变向的响应变慢。");
         }
         void DeviceFields()
         {
             var t = editTune;
-            Choice("Raw Accel 处理", new[] { "启用", "暂停" }, t.Bypass ? 1 : 0, i => t.Bypass = i == 1);
+            Choice(TuneTopic.Bypass, "Raw Accel 处理", new[] { "启用", "暂停" }, t.Bypass ? 1 : 0, i => t.Bypass = i == 1);
             Hint("暂停时设备仍可正常移动，驱动会跳过此设备的角度校正和调校。");
             Rule();
-            Number("设备 DPI", t.Dpi, v => t.Dpi = (int)v, "DPI", integer: true);
-            Number("回报率", t.Hz, v => t.Hz = (int)v, "Hz", integer: true);
+            Number(TuneTopic.Dpi, t.Dpi, v => t.Dpi = (int)v, "DPI", integer: true);
+            Number(TuneTopic.Hz, t.Hz, v => t.Hz = (int)v, "Hz", integer: true);
             Hint("填写鼠标的实际值。DPI 为 0 时不归一化，回报率为 0 时自动估算。这里不会修改鼠标硬件。");
-            Choice("采样间隔", new[] { "动态", "固定" }, t.FixedInterval ? 1 : 0, i => t.FixedInterval = i == 1);
+            Choice(TuneTopic.Interval, "采样间隔", new[] { "动态", "固定" }, t.FixedInterval ? 1 : 0, i => t.FixedInterval = i == 1);
             if (!t.FixedInterval)
             {
-                Number("最短间隔", t.MinMs, v => t.MinMs = v, "ms");
-                Number("最长间隔", t.MaxMs, v => t.MaxMs = v, "ms");
+                Number(TuneTopic.MinMs, t.MinMs, v => t.MinMs = v, "ms");
+                Number(TuneTopic.MaxMs, t.MaxMs, v => t.MaxMs = v, "ms");
             }
             Hint(t.FixedInterval ? "固定间隔按回报率计算，请填写非零回报率。" : "动态间隔用于限制极端采样时间对速度的影响。通常无需更改。");
         }

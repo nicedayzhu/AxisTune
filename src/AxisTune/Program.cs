@@ -8,6 +8,8 @@ namespace AxisTune
 {
     internal static class Program
     {
+        internal static readonly string ProductName = "AxisTune " + typeof(Program).Assembly.GetName().Version.ToString(3);
+
         [STAThread]
         public static int Main(string[] args)
         {

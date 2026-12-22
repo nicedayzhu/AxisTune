@@ -240,6 +240,7 @@ namespace AxisTune.Tests
             window.Close();
             MoreUi();
             TuneUi();
+            GuideUi();
             application.Shutdown();
         }
         [STAThread]
@@ -251,6 +252,14 @@ namespace AxisTune.Tests
                 root = Path.Combine(export, "state-" + Guid.NewGuid().ToString("N").Substring(0, 9));
                 Directory.CreateDirectory(root);
                 Assets.Libraries(AppDomain.CurrentDomain.BaseDirectory);
+                if (!args.Contains("--ui-only"))
+                    GuideLogic();
+                if (args.Contains("--guide-only"))
+                {
+                    OnlyGuides();
+                    Console.WriteLine("PASSED " + count + " focused guide checks.");
+                    return 0;
+                }
                 if (!args.Contains("--ui-only"))
                     Logic();
                 if (!args.Contains("--ui-only"))

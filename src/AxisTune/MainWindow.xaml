@@ -249,7 +249,7 @@
                 </Grid.RowDefinitions>
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <Button x:Name="TuneBack" Style="{StaticResource Tool}" Margin="-9,0,0,0" Click="CloseTuning" ToolTip="返回角度校准 (Esc)">
+                    <Button x:Name="TuneBack" Style="{StaticResource Tool}" Margin="-9,0,0,0" Click="CloseTuning">
                         <StackPanel Orientation="Horizontal">
                             <Path Style="{StaticResource Symbol}" Width="16" Height="16" Data="M10 2 L2 10 L10 18 M2 10 H20"/>
                             <TextBlock Margin="10,0,0,0" Text="角度校准" VerticalAlignment="Center"/>
@@ -258,10 +258,18 @@
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="15,0,0,0">
                         <Border Width="1" Height="20" Background="{DynamicResource Line}" Margin="0,0,20,0"/>
                         <TextBlock Style="{StaticResource Heading}" Text="高级调校" FontSize="19"/>
-                        <TextBlock x:Name="TuneTarget" Margin="16,0,0,0" Style="{StaticResource Small}" MaxWidth="270" TextTrimming="CharacterEllipsis"/>
+                        <Button x:Name="TuneContext" Style="{StaticResource Tool}" Height="32" Margin="12,0,0,0" Padding="7,0"
+                                Click="ConnectionHelp" AutomationProperties.Name="查看当前调校状态">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Width="15" Height="15" Style="{StaticResource Symbol}" Stroke="{DynamicResource Muted}"
+                                      Data="M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M12 11 V17 M12 7 V7.6"/>
+                                <TextBlock x:Name="TuneTarget" Margin="6,0,0,0" Style="{StaticResource Small}" MaxWidth="205" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock x:Name="TuneReason" Style="{StaticResource Small}" Foreground="{DynamicResource Subtle}" MaxWidth="138" TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                     <StackPanel Grid.Column="2" HorizontalAlignment="Right" Orientation="Horizontal">
-                        <Button x:Name="TuneReset" Style="{StaticResource Tool}" Content="重置参数" Click="ResetTuning" ToolTip="只重置此页的预览，不影响角度和驱动"/>
+                        <Button x:Name="TuneReset" Style="{StaticResource Tool}" Content="重置参数" Click="ResetTuning"/>
                         <Button x:Name="TuneLibraryButton" Margin="12,0,0,0" Style="{StaticResource Btn}" Content="我的调校方案" Click="ShowTuningLibrary"/>
                     </StackPanel>
                 </Grid>
@@ -290,7 +298,7 @@
                                 <RowDefinition Height="48"/><RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
                             <Grid>
-                                <TextBlock Style="{StaticResource Heading}" Text="响应预览"/>
+                                <TextBlock x:Name="ResponseHeading" Style="{StaticResource Heading}" Text="响应预览" HorizontalAlignment="Left"/>
                                 <Border HorizontalAlignment="Right" Background="{DynamicResource Hover}" Padding="2" CornerRadius="8">
                                     <UniformGrid Rows="1">
                                         <RadioButton x:Name="ShowSensitivity" Style="{StaticResource Segment}" Content="灵敏度" Padding="10,0" IsChecked="True" Tag="0" Click="PickMetric"/>
@@ -315,7 +323,7 @@
                             <local:CurvePlot Grid.Row="2" x:Name="ResponseChart" Cursor="Cross" ToolTipService.IsEnabled="False" AutomationProperties.Name="稳态响应曲线"/>
                             <Grid Grid.Row="3">
                                 <TextBlock x:Name="TuneReadout" Style="{StaticResource Small}" FontWeight="SemiBold" Foreground="{DynamicResource Text}" TextTrimming="CharacterEllipsis"/>
-                                <Button x:Name="ChartExtent" Style="{StaticResource Tool}" Margin="0,0,-9,0" HorizontalAlignment="Right" FontSize="13" Click="NextExtent" ToolTip="切换横轴上限，单位为 counts/ms" Content="范围 50 ↻"/>
+                                <Button x:Name="ChartExtent" Style="{StaticResource Tool}" Margin="0,0,-9,0" HorizontalAlignment="Right" FontSize="13" Click="NextExtent" Content="范围 50 ↻"/>
                             </Grid>
                             <TextBlock x:Name="PreviewNote" Grid.Row="4" Style="{StaticResource Small}" TextWrapping="Wrap" LineHeight="20" VerticalAlignment="Top"/>
                         </Grid>
@@ -325,9 +333,44 @@
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <TextBlock x:Name="TuneStatus" Style="{StaticResource Small}" TextWrapping="Wrap" MaxHeight="45" LineHeight="20" Margin="0,0,16,0"
                                ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" AutomationProperties.LiveSetting="Polite"/>
-                    <Button x:Name="TuneSave" Grid.Column="1" Style="{StaticResource Btn}" Content="保存方案" Height="42" Padding="20,0" Click="SaveTuning"/>
-                    <Button x:Name="TuneApply" Grid.Column="2" Style="{StaticResource Primary}" Content="应用调校" Height="42" Padding="26,0" Margin="12,0,0,0" Click="ConfirmTuning"/>
+                    <Border x:Name="SaveArea" Background="Transparent" Grid.Column="1" VerticalAlignment="Center">
+                        <Button x:Name="TuneSave" Style="{StaticResource Btn}" Content="保存方案" Height="42" Padding="20,0" Click="SaveTuning"/>
+                    </Border>
+                    <Border x:Name="ApplyArea" Background="Transparent" Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <Button x:Name="TuneApply" Style="{StaticResource Primary}" Content="应用调校" Height="42" Padding="26,0" Click="ConfirmTuning"/>
+                    </Border>
                 </Grid>
+                <Canvas Grid.RowSpan="4" x:Name="GuideLayer" IsHitTestVisible="False" Panel.ZIndex="3" Visibility="Collapsed">
+                    <Grid x:Name="GuideCard">
+                        <Border Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="12">
+                            <Border.Effect>
+                                <DropShadowEffect Color="#172034" ShadowDepth="3" BlurRadius="18" Opacity="0.16" Direction="270"/>
+                            </Border.Effect>
+                        </Border>
+                        <StackPanel Margin="18,18,18,19">
+                            <DockPanel Margin="0,0,0,6">
+                                <TextBlock x:Name="GuideDefault" DockPanel.Dock="Right" Foreground="{DynamicResource Muted}"
+                                           VerticalAlignment="Center" FontSize="12" Margin="10,0,0,0"/>
+                                <TextBlock x:Name="GuideTitle" Foreground="{DynamicResource Text}" FontWeight="SemiBold" FontSize="15"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <TextBlock x:Name="GuideBody" Foreground="{DynamicResource Subtle}" FontSize="13" TextWrapping="Wrap" LineHeight="20"/>
+                            <Grid x:Name="GuideSteps" Margin="0,9,0,1">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="46"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                <TextBlock Text="调大" Style="{StaticResource TipLabel}"/>
+                                <TextBlock x:Name="GuideUp" Grid.Column="1" Style="{StaticResource TipValue}"/>
+                                <TextBlock Text="调小" Grid.Row="1" Margin="0,4,0,0" Style="{StaticResource TipLabel}"/>
+                                <TextBlock x:Name="GuideDown" Grid.Row="1" Grid.Column="1" Margin="0,4,0,0" Style="{StaticResource TipValue}"/>
+                            </Grid>
+                            <Border Height="1" Background="{DynamicResource Line}" Margin="0,10,0,9"/>
+                            <DockPanel>
+                                <TextBlock x:Name="GuideContext" Style="{StaticResource TipLabel}" Width="46" Foreground="{DynamicResource Strong}"/>
+                                <TextBlock x:Name="GuideExample" Style="{StaticResource TipValue}"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Grid>
+                </Canvas>
             </Grid>
             <Border x:Name="Overlay" Visibility="Collapsed" Background="{DynamicResource Backdrop}" MouseDown="BackdropClick">
                 <Border x:Name="Dialog" Width="522" HorizontalAlignment="Center" VerticalAlignment="Center" MaxHeight="600"

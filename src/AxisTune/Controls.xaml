@@ -8,6 +8,17 @@
         <Setter Property="StrokeLineJoin" Value="Round"/><Setter Property="StrokeThickness" Value="1.55"/>
         <Setter Property="StrokeStartLineCap" Value="Round"/><Setter Property="StrokeEndLineCap" Value="Round"/>
     </Style>
+    <Style x:Key="TipValue" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="LineHeight" Value="20"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
+        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+    </Style>
+    <Style x:Key="TipLabel" TargetType="TextBlock" BasedOn="{StaticResource TipValue}">
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource Subtle}"/>
+    </Style>
     <Style x:Key="Small" TargetType="TextBlock">
         <Setter Property="FontSize" Value="13"/><Setter Property="Foreground" Value="{DynamicResource Subtle}"/>
         <Setter Property="VerticalAlignment" Value="Center"/>

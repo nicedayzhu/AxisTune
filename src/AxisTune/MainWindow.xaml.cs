@@ -59,9 +59,10 @@ namespace AxisTune
             previewOnly = preview;
             InitializeComponent();
             InitTuning();
+            Title = Program.ProductName + " · 鼠标角度校准";
             if (previewOnly)
             {
-                Title = "AxisTune RC 2 · 只读体验";
+                Title = Program.ProductName + " · 只读体验";
                 Caption.Text = "角度校准   /   只读体验";
             }
             Chart.Data = session;
@@ -286,6 +287,8 @@ namespace AxisTune
         }
         void WindowKey(object sender, KeyEventArgs e)
         {
+            if (InTune && !HasPanel && GuideKeyDown(e))
+                return;
             if (e.Key == Key.Escape)
             {
                 if (HasPanel)
@@ -315,6 +318,7 @@ namespace AxisTune
         }
         void LoseFocus(object sender, EventArgs e)
         {
+            DismissGuide();
             if (recording)
                 Stop(session.Continuous);
         }

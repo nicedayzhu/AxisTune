@@ -85,7 +85,9 @@ $log = Join-Path $qa 'tests.log'
 if ($LASTEXITCODE -ne 0 -or !(Select-String -LiteralPath $log -Pattern '^PASSED \d+ checks\.' -Quiet)) {
     throw 'The test suite failed. No release has been published.'
 }
-foreach ($image in @('01-start','06-dark-compare','10-compact','11-compare','12-prompt','13-applied','14-live','16-natural','17-split','19-ratios','21-device','22-confirm','23-compact','24-offline','25-preview')) {
+foreach ($image in @('01-start','06-dark-compare','10-compact','11-compare','12-prompt','13-applied','14-live','16-natural','17-split','19-ratios','21-device','22-confirm','23-compact','24-offline','25-preview',
+    '26-reason','27-style','28-decay','29-ratio','30-snap-dark','31-interval','32-compact-table','33-compact-cap','34-select-first',
+    'tune-offline','tune-natural','tune-ratios','tune-direction','tune-device')) {
     if (!(Test-Path -LiteralPath (Join-Path $qa "$image.png") -PathType Leaf)) { throw "Missing UI render: $image" }
 }
 $runtimeFiles = @(
@@ -116,6 +118,7 @@ $sourceFiles = $notices + @(
     'docs/images/live.png','docs/images/response.png','docs/images/tuning.png',
     'docs/images/tune-offline.png','docs/images/tune-natural.png','docs/images/tune-ratios.png',
     'docs/images/tune-direction.png','docs/images/tune-device.png',
+    'docs/images/help-ratio.png','docs/images/help-snap-dark.png','docs/images/help-offline.png',
     'tools/Prepare.ps1','tools/Icon.ps1','tools/Release.ps1',
     'src/AxisTune/AxisTune.csproj','src/AxisTune/app.manifest','src/AxisTune/App.config',
     'src/AxisTune/Resources/AxisTune.ico','src/AxisTune/Controls.xaml','src/AxisTune/MainWindow.xaml',
@@ -124,9 +127,10 @@ $sourceFiles = $notices + @(
     'src/AxisTune/Core/Models.cs','src/AxisTune/Core/MouseInput.cs',
     'src/AxisTune/Core/MotionTrail.cs','src/AxisTune/Core/NativeTune.cs','src/AxisTune/Core/Tuning.cs',
     'src/AxisTune/CaptureSession.cs','src/AxisTune/CurvePlot.cs','src/AxisTune/TuningPage.cs',
+    'src/AxisTune/TuneGuide.cs','src/AxisTune/TuningHints.cs',
     'tests/AxisTune.Tests/AxisTune.Tests.csproj','tests/AxisTune.Tests/Program.cs',
     'tests/AxisTune.Tests/Logic.cs','tests/AxisTune.Tests/Advanced.cs',
-    'tests/AxisTune.Tests/TuningTests.cs','tests/AxisTune.Tests/TuningUi.cs'
+    'tests/AxisTune.Tests/TuningTests.cs','tests/AxisTune.Tests/TuningUi.cs','tests/AxisTune.Tests/GuideTests.cs'
 )
 foreach ($file in $sourceFiles) { Copy-ReleaseEntry $root $source $file }
 $winZip = "$tag-win-x64.zip"

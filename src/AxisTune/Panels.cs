@@ -50,6 +50,7 @@ namespace AxisTune
         }
         void Panel(string name)
         {
+            DismissGuide();
             if (recording)
                 Stop(false);
             TunePage.IsEnabled = Main.IsEnabled = false;
@@ -306,7 +307,7 @@ namespace AxisTune
             Panel("设置与关于");
             if (previewOnly)
             {
-                Subtitle("AxisTune   1.0.0 RC 2   ·   只读体验");
+                Subtitle(Program.ProductName + "   ·   只读体验");
                 BodyText("测量与调校预览都在本地完成。不会安装驱动、写入设备或更改登录启动项。体验方案单独保存，正常版的设置保持不变。");
                 Actions(ActionButton("使用帮助", () => ShowHelp(null, null)), ActionButton("打开体验目录", () => { try { Directory.CreateDirectory(home); Launch(home); } catch (Exception ex) { Report("无法打开", ex.Message); } }));
                 return;
@@ -343,7 +344,7 @@ namespace AxisTune
                 "当前配置另有方向或加速参数，请先在高级调校中检查。" : "先应用一个非零角度，再开启登录恢复。", 0, "Muted", 12);
             Actions(login);
             Divider();
-            Subtitle("AxisTune   1.0.0 RC 2");
+            Subtitle(Program.ProductName);
             BodyText("独立的鼠标角度校准工具，使用 Raw Accel 官方驱动接口。本地处理测量数据，无需账户。", 0);
             Actions(ActionButton("使用帮助", () => ShowHelp(null, null)), ActionButton("许可与来源", () => Launch(Path.Combine(Assets.Base, "licenses"))));
         }
