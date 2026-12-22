@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>AxisTune</AssemblyName>
+    <RootNamespace>AxisTune</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Resources\AxisTune.ico</ApplicationIcon>
+    <Product>AxisTune</Product>
+    <Description>Mouse angle calibration for Raw Accel</Description>
+    <StartupObject>AxisTune.Program</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Resources\AxisTune.ico" />
+    <None Include="$(VendorDir)Driver\installer.exe;$(VendorDir)Driver\uninstaller.exe" Link="Driver\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(VendorDir)Driver\driver\rawaccel.sys" Link="Driver\driver\rawaccel.sys" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\licenses\*.txt" Link="licenses\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="AxisTune.Tests" />
+  </ItemGroup>
+  <Target Name="CheckUpstream" BeforeTargets="ResolveReferences" Condition="!Exists('$(VendorDir)wrapper.dll')">
+    <Error Text="Run tools\Prepare.ps1 first to verify the Raw Accel distribution." />
+  </Target>
+</Project>

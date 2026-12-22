@@ -1,0 +1,35 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <Deterministic>true</Deterministic>
+    <Version>1.0.0-rc.1</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableSourceLink Condition="'$(Configuration)' == 'Release'">false</EnableSourceLink>
+    <EmbedUntrackedSources Condition="'$(Configuration)' == 'Release'">false</EmbedUntrackedSources>
+    <EnableSourceControlManagerQueries Condition="'$(Configuration)' == 'Release'">false</EnableSourceControlManagerQueries>
+    <Company>AxisTune</Company>
+    <Copyright>Copyright © 2026 AxisTune contributors</Copyright>
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <VendorDir>$(MSBuildThisFileDirectory)vendor\</VendorDir>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+    <RestoreIgnoreFailedSources>true</RestoreIgnoreFailedSources>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="wrapper">
+      <HintPath>$(VendorDir)wrapper.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(VendorDir)Newtonsoft.Json.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="System.Runtime.Serialization" />
+  </ItemGroup>
+</Project>

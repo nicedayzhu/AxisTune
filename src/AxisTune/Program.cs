@@ -1,0 +1,79 @@
+using AxisTune.Core;
+using System;
+using System.IO;
+using System.Threading;
+using System.Windows;
+
+namespace AxisTune
+{
+    internal static class Program
+    {
+        [STAThread]
+        public static int Main(string[] args)
+        {
+            bool restore = args.Length == 1 && args[0] == "--restore";
+            if (args.Length != 0 && !restore)
+                return 2;
+            using var mutex = new Mutex(true, @"Local\AxisTune.Desktop.v1", out bool first);
+            if (!first)
+            {
+                if (!restore)
+                    MessageBox.Show("AxisTune 已经在运行。请切换到已打开的窗口。", "AxisTune", MessageBoxButton.OK, MessageBoxImage.Information);
+                return 0;
+            }
+            try
+            {
+                var root = Disk.DefaultRoot;
+                var prefs = Preferences.Load(root);
+                var journal = new Journal(root);
+                if (restore)
+                {
+                    if (!prefs.RestoreEnabled || !Login.IsRegistered())
+                        return 0;
+                    int result = Restore(prefs, journal);
+                    string message = result switch
+                    {
+                        0 => "已恢复",
+                        1 => "目标鼠标或驱动未就绪",
+                        2 => "已有其他配置，跳过恢复",
+                        _ => "恢复失败，请在程序内检查"
+                    };
+                    Disk.Atomic(Path.Combine(root, "last-login.txt"), System.Text.Encoding.UTF8.GetBytes(DateTime.Now.ToString("s") + "  " + message));
+                    return result;
+                }
+                var app = new Application();
+                return app.Run(new MainWindow(root, prefs, journal));
+            }
+            catch (Exception e)
+            {
+                if (!restore)
+                    MessageBox.Show("无法继续操作，请重新打开并刷新驱动状态。\n\n" + e.GetBaseException().Message, "AxisTune", MessageBoxButton.OK, MessageBoxImage.Error);
+                return 4;
+            }
+        }
+
+        static int Restore(Preferences prefs, Journal history)
+        {
+            Assets.Libraries(Assets.Base);
+            var backend = Assets.Open(history);
+            for (int i = 0; i < 5; i++)
+            {
+                if (i > 0)
+                    Thread.Sleep(2300);
+                var s = backend.Inspect();
+                var t = s.Find(prefs.RestoreId);
+                if (!s.Ready || t == null)
+                    continue;
+                if (t.Disabled)
+                    return 2;
+                if (Math.Abs(t.Angle - prefs.RestoreAngle) < 1e-7)
+                    return 0;
+                if (!backend.CanRestoreAtLogin(t.Id, s.Fingerprint))
+                    return 2;
+                backend.Apply(t.Id, s.Fingerprint, prefs.RestoreAngle);
+                return 0;
+            }
+            return 1;
+        }
+    }
+}
