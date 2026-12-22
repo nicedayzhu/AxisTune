@@ -80,9 +80,11 @@ namespace AxisTune.Core
             target.Angle = p.rotation;
             target.Shared = Shared(cfg, idx);
             target.Disabled = settings.disable;
+            target.Tune = NativeTune.Read(p, settings);
             target.Accelerated = p.argsX.mode != AccelMode.noaccel ||
                 (!p.inputSpeedArgs.combineMagnitudes && p.argsY.mode != AccelMode.noaccel);
             target.Distorted = p.snap != 0 || p.yxOutputDPIRatio != 1 || p.udOutputDPIRatio != 1 || p.lrOutputDPIRatio != 1 ||
+                (!p.inputSpeedArgs.combineMagnitudes && p.inputSpeedArgs.outputSmoothHalflife > 0) ||
                 (target.Accelerated && (!p.inputSpeedArgs.combineMagnitudes || p.rangeXY.x != p.rangeXY.y));
         }
         static string ProfileName(DriverConfig cfg, string id)
@@ -95,7 +97,7 @@ namespace AxisTune.Core
             return unique;
         }
 
-        public static Receipt Rotate(DriverConfig cfg, Target target, double angle)
+        public static Receipt Rotate(DriverConfig cfg, Target target, double angle, Tuning tune = null)
         {
             Validate(cfg);
             if (!Angles.Valid(angle))
@@ -104,13 +106,23 @@ namespace AxisTune.Core
             if (string.IsNullOrWhiteSpace(target.Id))
                 throw new InvalidOperationException("请先选择一只已连接的鼠标。");
             Describe(cfg, target);
-            if (target.Disabled)
-                throw new InvalidOperationException("这只鼠标在 Raw Accel 中被禁用。请先解除禁用。");
+            if (target.Disabled && tune == null)
+                throw new InvalidOperationException("此设备已暂停处理，请在「高级调校」的「设备」中启用。");
             if (!Angles.Valid(target.Angle))
                 throw new InvalidOperationException("现有角度超出 ±45°，请先在原工具中恢复后再校准。");
-            angle = Angles.Round(angle);
-            if (Math.Abs(target.Angle - angle) < 1e-8)
-                throw new InvalidOperationException("这个角度已经生效。");
+            if (tune == null)
+            {
+                angle = Angles.Round(angle);
+                if (Math.Abs(target.Angle - angle) < 1e-8)
+                    throw new InvalidOperationException("这个角度已经生效。");
+            }
+            else
+            {
+                // A tuning edit leaves rotation at full precision. Validate both ends for undo.
+                target.Tune.Check();
+                NativeTune.Verify(tune);
+                angle = target.Angle;
+            }
             var dev = Device(cfg, target.Id);
             int index = Index(cfg, dev);
             var change = new Receipt
@@ -118,6 +130,7 @@ namespace AxisTune.Core
                 DeviceId = target.Id,
                 Name = target.Label,
                 OldAngle = target.Angle,
+                OldTuning = tune == null ? null : target.Tune.Copy(),
                 NewAngle = angle,
                 Before = Digest(cfg),
                 NewDevice = dev == null,
@@ -129,6 +142,14 @@ namespace AxisTune.Core
             // Never mutate a profile inherited by another device.
             var copy = cfg.accels[index].Settings;
             copy.rotation = angle;
+            if (tune != null)
+            {
+                NativeTune.SetProfile(copy, tune);
+                var proposed = new DeviceSettings { config = dev?.config ?? cfg.defaultDeviceConfig };
+                NativeTune.SetDevice(proposed, tune);
+                if (NativeTune.Read(copy, proposed.config).Stamp() == target.Tune.Stamp())
+                    throw new InvalidOperationException("这组调校参数已经生效。");
+            }
             if (Shared(cfg, index))
             {
                 if (dev == null)
@@ -145,6 +166,8 @@ namespace AxisTune.Core
             {
                 cfg.SetProfileAt(index, copy);
             }
+            if (tune != null)
+                NativeTune.SetDevice(dev, tune);
             Validate(cfg);
             var error = cfg.Errors();
             if (!string.IsNullOrEmpty(error))
@@ -164,6 +187,7 @@ namespace AxisTune.Core
             int index = Index(cfg, d);
             if (index < 1 || Shared(cfg, index) || cfg.profiles[index].rotation != r.NewAngle)
                 throw Stale();
+            r.OldTuning?.Check();
             if (!string.IsNullOrEmpty(r.AddedProfile))
             {
                 if (d.profile != r.AddedProfile)
@@ -183,8 +207,12 @@ namespace AxisTune.Core
                     throw Stale();
                 var copy = cfg.accels[index].Settings;
                 copy.rotation = r.OldAngle;
+                if (r.OldTuning != null)
+                    NativeTune.SetProfile(copy, r.OldTuning);
                 cfg.SetProfileAt(index, copy);
             }
+            if (!r.NewDevice && r.OldTuning != null)
+                NativeTune.SetDevice(d, r.OldTuning);
             Validate(cfg);
             if (Digest(cfg) != r.Before || !string.IsNullOrEmpty(cfg.Errors()))
                 throw Stale();
@@ -193,7 +221,7 @@ namespace AxisTune.Core
             new InvalidOperationException("驱动设置已发生变化。请刷新并重新确认，避免覆盖其他程序的修改。");
     }
 
-    internal sealed class DriverBackend : IBackend
+    internal sealed class DriverBackend : IBackend, ITuningBackend
     {
         readonly ITransport io;
         readonly Journal journal;
@@ -257,11 +285,21 @@ namespace AxisTune.Core
                 RawConfig.Digest(DriverConfig.GetDefault()) == expected;
         }
 
-        public Receipt Apply(string id, string expected, double angle)
+        public Receipt Apply(string id, string expected, double angle) => Change(id, expected, angle, null);
+
+        public Receipt ApplyTuning(string id, string expected, Tuning settings)
+        {
+            if (settings == null)
+                throw new ArgumentNullException(nameof(settings));
+            settings.Check();
+            return Change(id, expected, 0, settings.Copy());
+        }
+
+        Receipt Change(string id, string expected, double angle, Tuning tune)
         {
             var cfg = Fresh(id, expected, out var target);
             string original = cfg.ToJSON();
-            var r = RawConfig.Rotate(cfg, target, angle);
+            var r = RawConfig.Rotate(cfg, target, angle, tune);
             journal.BeforeWrite(r, original);
             WriteChecked(cfg, id, expected, r.After, r.NewAngle);
             journal.Commit(r);

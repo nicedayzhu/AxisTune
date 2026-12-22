@@ -33,7 +33,7 @@
                     </Viewbox>
                     <TextBlock FontSize="19" FontWeight="SemiBold" Text="AxisTune" VerticalAlignment="Center" Margin="10,-2,0,0"/>
                     <Border Background="{DynamicResource Line}" Width="1" Height="18" Margin="17,0,16,0"/>
-                    <TextBlock Style="{StaticResource Small}" Text="鼠标角度校准"/>
+                    <TextBlock x:Name="Caption" Style="{StaticResource Small}" Text="鼠标角度校准"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" shell:WindowChrome.IsHitTestVisibleInChrome="True">
                     <Button x:Name="DriverButton" Style="{StaticResource Tool}" Click="OpenDriver" ToolTip="驱动状态与安装" AutomationProperties.Name="驱动管理" Margin="0,0,6,0">
@@ -81,7 +81,13 @@
                         </Button>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Style="{StaticResource Tool}" x:Name="UndoButton" Click="Undo" ToolTip="撤销 AxisTune 上一次成功写入的角度">
+                        <Button Style="{StaticResource Tool}" x:Name="AdvancedButton" Margin="0,0,9,0" Click="OpenTuning" ToolTip="设置加速曲线、灵敏度、平滑与设备">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource Symbol}" Width="16" Height="16" Data="M2 5 H7 M11 5 H22 M2 12 H14 M18 12 H22 M2 19 H5 M9 19 H22 M7 5 A2 2 0 1 0 11 5 A2 2 0 1 0 7 5 M14 12 A2 2 0 1 0 18 12 A2 2 0 1 0 14 12 M5 19 A2 2 0 1 0 9 19 A2 2 0 1 0 5 19"/>
+                                <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="高级调校"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource Tool}" x:Name="UndoButton" Click="Undo" ToolTip="撤销 AxisTune 上一次成功写入的角度或调校参数">
                             <StackPanel Orientation="Horizontal">
                                 <Path Style="{StaticResource Symbol}" Width="15" Data="M8 3 L2 9 L8 15 M2 9 H13 A6 6 0 0 1 13 21 H10"/>
                                 <TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="撤销应用"/>
@@ -104,14 +110,28 @@
                             <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="17"/>
                                 <RowDefinition Height="*"/><RowDefinition Height="85"/><RowDefinition Height="44"/></Grid.RowDefinitions>
                             <Grid>
-                                <TextBlock Style="{StaticResource Heading}" Text="横移轨迹"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                    <TextBlock x:Name="PlotTitle" Style="{StaticResource Heading}" Text="横移轨迹"/>
+                                    <Border x:Name="MeasureModes" Margin="14,0,0,0" Background="{DynamicResource Hover}" Padding="2" CornerRadius="8">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="Continuous" Style="{StaticResource Segment}" Content="连续" IsChecked="True"
+                                                Click="ModeChanged" ToolTip="自由横移，右键暂停，可点击继续"/>
+                                            <RadioButton x:Name="Quick" Style="{StaticResource Segment}" Content="快速"
+                                                Click="ModeChanged" ToolTip="至少 6 次单程，稳定后自动停止"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
                                 <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                                    <TextBlock x:Name="SampleCount" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="8,0,8,0" Visibility="Collapsed"/>
                                     <StackPanel Orientation="Horizontal" x:Name="Legend" Visibility="Collapsed">
                                         <Border Background="{DynamicResource Subtle}" Height="2" Width="16" CornerRadius="1"/>
                                         <TextBlock Style="{StaticResource Small}" Margin="6,0,15,0" Text="实测"/>
                                         <Border x:Name="PreviewLine" Background="{DynamicResource Blue}" Height="2" Width="16" CornerRadius="1"/>
                                         <TextBlock x:Name="PreviewText" Style="{StaticResource Small}" Margin="6,0,14,0" Text="校准预览"/>
                                     </StackPanel>
+                                    <Button Style="{StaticResource Icon}" x:Name="CopyResult" Click="CopyMeasurement" ToolTip="复制结果，不包含设备信息" AutomationProperties.Name="复制测量结果">
+                                        <Path Style="{StaticResource Symbol}" Width="15" Height="16" Data="M7 7 H19 V21 H7 Z M4 16 H2 V2 H14 V4"/>
+                                    </Button>
                                     <Button Style="{StaticResource Tool}" x:Name="Clear" Margin="0,0,-9,0" Click="ClearData" ToolTip="清空测量，不改动驱动">
                                         <StackPanel Orientation="Horizontal">
                                             <Path Style="{StaticResource Symbol}" Width="14" Height="14" Data="M3 4 V10 H9 M3 10 A9 9 0 1 1 5 18"/>
@@ -120,7 +140,8 @@
                                     </Button>
                                 </StackPanel>
                             </Grid>
-                            <local:Plot x:Name="Chart" Grid.Row="2" AutomationProperties.Name="鼠标横移和校准预览图"/>
+                            <local:Plot x:Name="Chart" Grid.Row="2" Cursor="Hand" Focusable="True" MouseLeftButtonDown="ChartPressed"
+                                AutomationProperties.Name="点击开始或继续横移测量，右键暂停"/>
                             <Grid Grid.Row="3" Margin="4,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="1"/><ColumnDefinition Width="*"/><ColumnDefinition Width="1"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
@@ -141,7 +162,7 @@
                                     <TextBlock x:Name="Stability" Text="—" FontSize="18" Height="28" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,3,0,0"/>
                                 </StackPanel>
                             </Grid>
-                            <Button x:Name="MeasureButton" Grid.Row="4" Style="{StaticResource Primary}" Click="ToggleMeasure" ToolTip="空格键开始或结束，Esc 取消">
+                            <Button x:Name="MeasureButton" Grid.Row="4" Style="{StaticResource Primary}" Click="ToggleMeasure" ToolTip="空格开始或暂停，右键暂停，Esc 退出测量">
                                 <StackPanel Orientation="Horizontal">
                                     <Path x:Name="PlayGlyph" Fill="White" Data="M1 1 L12 8 L1 15 Z" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                     <TextBlock x:Name="MeasureLabel" Text="开始测量" VerticalAlignment="Center"/>
@@ -220,6 +241,92 @@
                             <TextBlock Margin="7,0,0,0" Text="如何测量" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
+                </Grid>
+            </Grid>
+            <Grid x:Name="TunePage" Visibility="Collapsed" Margin="26,21,26,18" MaxWidth="1440" MaxHeight="1010">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="40"/><RowDefinition Height="19"/><RowDefinition Height="*"/><RowDefinition Height="60"/>
+                </Grid.RowDefinitions>
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Button x:Name="TuneBack" Style="{StaticResource Tool}" Margin="-9,0,0,0" Click="CloseTuning" ToolTip="返回角度校准 (Esc)">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Symbol}" Width="16" Height="16" Data="M10 2 L2 10 L10 18 M2 10 H20"/>
+                            <TextBlock Margin="10,0,0,0" Text="角度校准" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="15,0,0,0">
+                        <Border Width="1" Height="20" Background="{DynamicResource Line}" Margin="0,0,20,0"/>
+                        <TextBlock Style="{StaticResource Heading}" Text="高级调校" FontSize="19"/>
+                        <TextBlock x:Name="TuneTarget" Margin="16,0,0,0" Style="{StaticResource Small}" MaxWidth="270" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" HorizontalAlignment="Right" Orientation="Horizontal">
+                        <Button x:Name="TuneReset" Style="{StaticResource Tool}" Content="重置参数" Click="ResetTuning" ToolTip="只重置此页的预览，不影响角度和驱动"/>
+                        <Button x:Name="TuneLibraryButton" Margin="12,0,0,0" Style="{StaticResource Btn}" Content="我的调校方案" Click="ShowTuningLibrary"/>
+                    </StackPanel>
+                </Grid>
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="46*" MaxWidth="590"/><ColumnDefinition Width="18"/><ColumnDefinition Width="54*"/></Grid.ColumnDefinitions>
+                    <Border Style="{StaticResource SurfaceCard}" Padding="20,19,20,16">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="16"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                            <Border Background="{DynamicResource Hover}" Padding="3" CornerRadius="9">
+                                <UniformGrid Columns="4" x:Name="TuneTabs">
+                                    <RadioButton x:Name="TabCurves" Style="{StaticResource Segment}" Padding="3,0" Height="32" Content="加速曲线" Tag="0" Click="TuneTab"/>
+                                    <RadioButton x:Name="TabSensitivity" Style="{StaticResource Segment}" Padding="3,0" Height="32" Content="灵敏度" Tag="1" Click="TuneTab"/>
+                                    <RadioButton x:Name="TabDirection" Style="{StaticResource Segment}" Padding="3,0" Height="32" Content="方向与平滑" Tag="2" Click="TuneTab"/>
+                                    <RadioButton x:Name="TabDevice" Style="{StaticResource Segment}" Padding="3,0" Height="32" Content="设备" Tag="3" Click="TuneTab"/>
+                                </UniformGrid>
+                            </Border>
+                            <ScrollViewer Grid.Row="2" x:Name="TuneScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,0,-10,0">
+                                <StackPanel x:Name="TuneFields" Margin="2,0,10,0"/>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="2" Style="{StaticResource SurfaceCard}" Padding="22,19,22,17">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/><RowDefinition Height="44"/><RowDefinition Height="*"/>
+                                <RowDefinition Height="48"/><RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid>
+                                <TextBlock Style="{StaticResource Heading}" Text="响应预览"/>
+                                <Border HorizontalAlignment="Right" Background="{DynamicResource Hover}" Padding="2" CornerRadius="8">
+                                    <UniformGrid Rows="1">
+                                        <RadioButton x:Name="ShowSensitivity" Style="{StaticResource Segment}" Content="灵敏度" Padding="10,0" IsChecked="True" Tag="0" Click="PickMetric"/>
+                                        <RadioButton x:Name="ShowVelocity" Style="{StaticResource Segment}" Content="速度" Padding="10,0" Tag="1" Click="PickMetric"/>
+                                        <RadioButton x:Name="ShowGain" Style="{StaticResource Segment}" Content="增益" Padding="10,0" Tag="2" Click="PickMetric"/>
+                                    </UniformGrid>
+                                </Border>
+                            </Grid>
+                            <Grid Grid.Row="1">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="15" Height="3" Background="{DynamicResource Blue}" CornerRadius="2"/>
+                                    <TextBlock x:Name="AxisX" Margin="7,0,12,0" Style="{StaticResource Small}"/>
+                                    <StackPanel x:Name="AxisYLegend" Orientation="Horizontal">
+                                        <Border Width="15" Height="3" Background="{DynamicResource Ok}" CornerRadius="2"/>
+                                        <TextBlock x:Name="AxisY" Margin="7,0,12,0" Style="{StaticResource Small}"/>
+                                    </StackPanel>
+                                    <Path Data="M0 2 H16" StrokeThickness="1.6" Stroke="{DynamicResource Ghost}" StrokeDashArray="3,2" VerticalAlignment="Center"/>
+                                    <TextBlock Margin="7,0,0,0" Style="{StaticResource Small}" Text="原始输入"/>
+                                </StackPanel>
+                                <Button x:Name="FlipAxis" Style="{StaticResource TextAction}" Margin="0,0,-9,0" HorizontalAlignment="Right" Click="FlipPreview" Content="查看左 / 上"/>
+                            </Grid>
+                            <local:CurvePlot Grid.Row="2" x:Name="ResponseChart" Cursor="Cross" ToolTipService.IsEnabled="False" AutomationProperties.Name="稳态响应曲线"/>
+                            <Grid Grid.Row="3">
+                                <TextBlock x:Name="TuneReadout" Style="{StaticResource Small}" FontWeight="SemiBold" Foreground="{DynamicResource Text}" TextTrimming="CharacterEllipsis"/>
+                                <Button x:Name="ChartExtent" Style="{StaticResource Tool}" Margin="0,0,-9,0" HorizontalAlignment="Right" FontSize="13" Click="NextExtent" ToolTip="切换横轴上限，单位为 counts/ms" Content="范围 50 ↻"/>
+                            </Grid>
+                            <TextBlock x:Name="PreviewNote" Grid.Row="4" Style="{StaticResource Small}" TextWrapping="Wrap" LineHeight="20" VerticalAlignment="Top"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+                <Grid Grid.Row="3" Margin="2,14,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TuneStatus" Style="{StaticResource Small}" TextWrapping="Wrap" MaxHeight="45" LineHeight="20" Margin="0,0,16,0"
+                               ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}" AutomationProperties.LiveSetting="Polite"/>
+                    <Button x:Name="TuneSave" Grid.Column="1" Style="{StaticResource Btn}" Content="保存方案" Height="42" Padding="20,0" Click="SaveTuning"/>
+                    <Button x:Name="TuneApply" Grid.Column="2" Style="{StaticResource Primary}" Content="应用调校" Height="42" Padding="26,0" Margin="12,0,0,0" Click="ConfirmTuning"/>
                 </Grid>
             </Grid>
             <Border x:Name="Overlay" Visibility="Collapsed" Background="{DynamicResource Backdrop}" MouseDown="BackdropClick">

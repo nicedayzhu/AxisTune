@@ -13,6 +13,7 @@ namespace AxisTune
         internal Calibration Data;
         internal double Delta;
         internal bool Running;
+        internal readonly MotionTrail Trail = new MotionTrail();
         Brush C(string name) => (Brush)FindResource(name);
         Pen Line(string id, double width = 1, bool dashed = false)
         {
@@ -47,6 +48,38 @@ namespace AxisTune
             g.Freeze();
             d.DrawGeometry(null, pen, g);
         }
+        DrawingGroup gridDrawing, scaleDrawing;
+        Size savedSize;
+        double savedExtent, savedDpi;
+        Brush savedTheme;
+        void DrawGrid(DrawingContext d, double x, double y, double w, double h)
+        {
+            var theme = C("GridBg");
+            var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+            if (gridDrawing == null || savedSize != RenderSize || savedTheme != theme || savedDpi != dpi)
+            {
+                savedSize = RenderSize;
+                savedTheme = theme;
+                savedDpi = dpi;
+                scaleDrawing = null;
+                gridDrawing = new DrawingGroup();
+                using (var context = gridDrawing.Open())
+                {
+                    var fine = Line("GridLine");
+                    const int spacing = 36;
+                    for (double i = x - spacing * Math.Floor(x / spacing); i < w; i += spacing)
+                        if (i != x)
+                            context.DrawLine(fine, new Point(i, 0), new Point(i, h));
+                    for (double j = y - spacing * Math.Floor(y / spacing); j < h; j += spacing)
+                        if (j != y)
+                            context.DrawLine(fine, new Point(0, j), new Point(w, j));
+                    var axis = Line("GridAxis", 1.2, true);
+                    context.DrawLine(axis, new Point(12, y), new Point(w - 12, y));
+                }
+                gridDrawing.Freeze();
+            }
+            d.DrawDrawing(gridDrawing);
+        }
         protected override void OnRender(DrawingContext d)
         {
             base.OnRender(d);
@@ -57,22 +90,17 @@ namespace AxisTune
             var rect = new Rect(.5, .5, Math.Max(1, w - 1), Math.Max(1, h - 1));
             d.DrawRoundedRectangle(C("GridBg"), Line("Line"), rect, 10, 10);
             d.PushClip(new RectangleGeometry(rect, 10, 10));
-            var fine = Line("GridLine");
-            const int spacing = 36;
-            for (double i = x - spacing * Math.Floor(x / spacing); i < w; i += spacing)
-                if (i != x)
-                    d.DrawLine(fine, new Point(i, 0), new Point(i, h));
-            for (double j = y - spacing * Math.Floor(y / spacing); j < h; j += spacing)
-                if (j != y)
-                    d.DrawLine(fine, new Point(0, j), new Point(w, j));
+            DrawGrid(d, x, y, w, h);
             bool empty = Data.Strokes.Count == 0 && Data.Live.Count < 2;
-            var axis = Line("GridAxis", 1.2, true);
-            d.DrawLine(axis, new Point(12, y), new Point(w - 12, y));
-            if (empty && !Running && Math.Abs(Delta) < .05)
+            if (Running)
+            {
+                DrawMeter(d, x, y, w, h);
+            }
+            else if (empty && Math.Abs(Delta) < .05)
             {
                 DrawMouse(d, x, y - 18);
                 Text(d, "按平时的握姿，左右横移鼠标", x, y + 43, "Text", 15, true, true);
-                Text(d, "来回 3 次，无需按住鼠标键", x, y + 68, "Subtle", 13);
+                Text(d, Data.Continuous ? "点击此处开始，右键暂停或按空格" : "点击此处开始，稳定后自动结束", x, y + 68, "Subtle", 13);
             }
             else
             {
@@ -93,16 +121,8 @@ namespace AxisTune
                 double size = Math.Min(w * .44 / maxX, (h - 40) * .46 / Math.Max(.015, maxY));
                 if (empty)
                 {
-                    if (Running)
-                    {
-                        Text(d, "现在开始左右横移", x, y - 30, "Subtle", 15, true, true);
-                        Text(d, "移动会自动记录", x, y + 32, "Muted", 13);
-                    }
-                    else
-                    {
-                        DrawSlope(d, x, y, size, Delta, "Blue", 2.2);
-                        Text(d, "角度示意", x, h - 19, "Subtle");
-                    }
+                    DrawSlope(d, x, y, size, Delta, "Blue", 2.2);
+                    Text(d, "角度示意", x, h - 19, "Subtle");
                 }
                 else
                 {
@@ -119,9 +139,7 @@ namespace AxisTune
                             d.Pop();
                         }
                     }
-                    if (Running && Data.Live.Count > 1)
-                        DrawLive(d, x, y, size);
-                    if (l.Count != 0 && !Running)
+                    if (l.Count != 0)
                     {
                         double residual = slope + Delta;
                         DrawSlope(d, x, y, size, residual, Math.Abs(Delta) < .05 ? "Subtle" : "Blue", 1.7);
@@ -146,18 +164,85 @@ namespace AxisTune
                 Poly(d, new[] { new Point(end.X - dir * 8, end.Y - 7), end, new Point(end.X - dir * 8, end.Y + 7) }, line);
             }
         }
-        void DrawLive(DrawingContext d, double x, double y, double scale)
+        void DrawMeter(DrawingContext d, double x, double y, double w, double h)
         {
-            var l = Data.Live;
-            int n = l.Count;
-            if (n < 2)
+            var unit = Math.Min(w * .90, Math.Max(50, (h - 103) / .34));
+            double mid = y - 6;
+            var needle = Line("Blue", 2.7);
+            var scaleWidth = Math.Min(400, w - 72);
+            double baseY = h - 34;
+            double tiltAbs = Math.Abs(Trail.Dial);
+            // Hysteresis keeps the scale steady near 15 degrees.
+            double extent = tiltAbs > 16 || (savedExtent == 45 && tiltAbs > 13) ? 45 : 15;
+            if (scaleDrawing == null || savedExtent != extent)
+            {
+                savedExtent = extent;
+                scaleDrawing = new DrawingGroup();
+                var track = Line("Muted", 1);
+                using (var layer = scaleDrawing.Open())
+                {
+                    double step = scaleWidth / 30;
+                    layer.DrawRoundedRectangle(C("GridBg"), null, new Rect(x - scaleWidth / 2 - 21, h - 51, scaleWidth + 42, 50), 8, 8);
+                    for (int i = -15; i <= 15; i++)
+                    {
+                        double tx = x + i * step;
+                        double len = (i % 5 == 0) ? 10 : 4;
+                        layer.DrawLine(i == 0 ? Line("Ok", 2) : track, new Point(tx, baseY), new Point(tx, baseY + len));
+                        if (i % 5 == 0)
+                            Text(layer, (i * extent / 15).ToString("0") + "°", tx, baseY + 21, i == 0 ? "Ok" : "Subtle", 11);
+                    }
+                }
+                scaleDrawing.Freeze();
+            }
+            d.DrawDrawing(scaleDrawing);
+            double pos = x + Math.Min(1, Math.Max(-1, Trail.Dial / extent)) * scaleWidth / 2;
+            d.DrawLine(needle, new Point(pos, baseY - 4), new Point(pos, baseY + 10));
+            d.DrawEllipse(C("Blue"), null, new Point(pos, baseY - 5), 3.5, 3.5);
+            if (Trail.Count == 0)
+            {
+                Text(d, "现在开始左右横移", x, y - 27, "Text", 15, true, true);
+                Text(d, "右键或空格暂停", x, y + 26, "Subtle", 13);
                 return;
-            double cx = (l[0].X + l[n - 1].X) / 2, cy = (l[0].Y + l[n - 1].Y) / 2;
-            double factor = scale / Math.Max(360, Math.Abs(l[n - 1].X - l[0].X));
-            var pts = new List<Point>();
-            for (int i = 0; i < n; i += Math.Max(1, n / 300))
-                pts.Add(new Point(x + (l[i].X - cx) * factor, y + (l[i].Y - cy) * factor));
-            Poly(d, pts, Line("Blue", 2));
+            }
+            var blue = C("Blue");
+            var p1 = Line("Blue", 2.25);
+            Point ToPoint(int index)
+            {
+                var point = Trail.Relative(Trail.At(index));
+                return new Point(x + point.X * unit, mid + point.Y * unit);
+            }
+            // Bounded time buckets keep the trail the same length on 125 and 8000 Hz mice.
+            int from = 0;
+            for (int band = 0; band < 8 && from < Trail.Count - 1; band++)
+            {
+                long end = Trail.Now - MotionTrail.Lifetime + (band + 1) * MotionTrail.Lifetime / 8;
+                int to = from;
+                while (to < Trail.Count - 1 && Trail.At(to + 1).Time <= end)
+                    to++;
+                if (to == from)
+                    continue;
+                var g = new StreamGeometry();
+                using (var path = g.Open())
+                {
+                    path.BeginFigure(ToPoint(from), false, false);
+                    for (int k = from + 1; k <= to; k++)
+                        path.LineTo(ToPoint(k), true, false);
+                }
+                g.Freeze();
+                d.PushOpacity(.10 + band * .125);
+                d.DrawGeometry(null, p1, g);
+                d.Pop();
+                from = to;
+            }
+            var head = ToPoint(Trail.Count - 1);
+            d.PushOpacity(.15);
+            d.DrawEllipse(blue, null, head, 12, 12);
+            d.Pop();
+            d.DrawEllipse(blue, Line("Surface", 1.5), head, 5.3, 5.3);
+            string tilt = Trail.Dial.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + "°";
+            d.DrawRoundedRectangle(C("Surface"), Line("Line"), new Rect(12, 12, 125, 30), 7, 7);
+            Text(d, "实时倾角", 22, 27, "Subtle", 12, false);
+            Text(d, tilt, 103, 27, "Blue", 14, true, true);
         }
         void DrawSlope(DrawingContext d, double x, double y, double scale, double angle, string name, double thickness)
         {

@@ -52,7 +52,7 @@ namespace AxisTune
         {
             if (recording)
                 Stop(false);
-            Main.IsEnabled = false;
+            TunePage.IsEnabled = Main.IsEnabled = false;
             Overlay.Visibility = Visibility.Visible;
             DialogTitle.Text = name;
             Body.Children.Clear();
@@ -63,9 +63,9 @@ namespace AxisTune
         {
             Overlay.Visibility = Visibility.Collapsed;
             Body.Children.Clear();
-            Main.IsEnabled = true;
+            TunePage.IsEnabled = Main.IsEnabled = true;
             Keyboard.ClearFocus();
-            if (staleDevices && !busy)
+            if (staleDevices && !busy && !InTune)
             {
                 change.Stop();
                 change.Start();
@@ -142,9 +142,9 @@ namespace AxisTune
             Subtitle("1   保持自然握姿");
             BodyText("在常用的鼠标垫和坐姿下测量。若鼠标自身已经设定了旋转或直线修正，请先在原驱动中确认，避免重复校准。", 17);
             Subtitle("2   用平时拉枪的动作往返 3 次");
-            BodyText("按空格或点击「开始测量」。每次向左或向右平移约 8–15 厘米，不用按住按键，也不用追着屏幕上的参考线移动。按 Esc 可取消。", 17);
+            BodyText("点击轨迹区或按空格。左右各滑 8–15 厘米，不用按住按键。连续模式会暂时锁定指针，右键、空格或 Esc 暂停，再点继续。快速模式在结果稳定后自动停止。", 17);
             Subtitle("3   看轨迹，再微调");
-            BodyText("偏移为正，表示向右移动时轨迹向下倾斜。建议值已经减去这次偏差。点击「采用」可预览蓝色轨迹，输入数字或用方向键以 0.1° 微调。", 17);
+            BodyText("偏移为正，表示向右移动时轨迹向下倾斜。建议值已减去这次偏差。连续模式参考最近 36 次有效横移。点击「采用」可预览蓝色轨迹，输入数字或用方向键以 0.1° 微调。", 17);
             Subtitle("4   应用后复测");
             BodyText("写入后约 1 秒生效。应用会影响桌面和其他使用该鼠标的程序。需要恢复时，点击「撤销应用」或归零后再应用。", 4);
             Actions(ActionButton("知道了", Dismiss, "Primary"));
@@ -235,6 +235,14 @@ namespace AxisTune
         }
         void OpenDriver(object sender, RoutedEventArgs e)
         {
+            if (previewOnly)
+            {
+                Panel("只读体验");
+                BodyText("可使用完整的测量和响应预览功能。本次运行已关闭驱动安装、设备写入、撤销和登录恢复。体验方案单独保存在本机。");
+                BodyText("驱动状态   ·   " + state.Status, 4);
+                Actions(ActionButton("知道了", Dismiss, "Primary"));
+                return;
+            }
             Panel("Raw Accel 驱动");
             Subtitle(state.Status + (state.Ready ? "   ·   接口 " + state.Version : ""));
             BodyText(state.Advice, 14, state.Ready ? "Ok" : "Text");
@@ -268,6 +276,8 @@ namespace AxisTune
         }
         void Setup(bool remove)
         {
+            if (previewOnly)
+                return;
             string word = remove ? "卸载" : "安装";
             string note = remove ? "这会移除系统的 Raw Accel 驱动，依赖它的其他程序也会受到影响。" :
                 "这会安装一个系统级鼠标过滤驱动，可能影响所有鼠标。可以选择继续离线测量。";
@@ -294,6 +304,13 @@ namespace AxisTune
         void Settings(object sender, RoutedEventArgs e)
         {
             Panel("设置与关于");
+            if (previewOnly)
+            {
+                Subtitle("AxisTune   1.0.0 RC 2   ·   只读体验");
+                BodyText("测量与调校预览都在本地完成。不会安装驱动、写入设备或更改登录启动项。体验方案单独保存，正常版的设置保持不变。");
+                Actions(ActionButton("使用帮助", () => ShowHelp(null, null)), ActionButton("打开体验目录", () => { try { Directory.CreateDirectory(home); Launch(home); } catch (Exception ex) { Report("无法打开", ex.Message); } }));
+                return;
+            }
             Subtitle("驱动与备份");
             BodyText("每次修改前都在本机备份，可逐步撤销最近 12 次连续修改。关闭程序后角度仍然生效，重启系统后默认清除。", 3);
             Actions(ActionButton("打开备份", () =>
@@ -316,22 +333,24 @@ namespace AxisTune
             catch { }
             bool enabled = registered;
             string text = enabled ? "已启用，仅恢复 " + Angles.Label(prefs.RestoreAngle) + "。如要更换角度，请关闭后重新启用。" :
-                "默认关闭。启用后，只在驱动处于原始默认配置且目标鼠标已连接时恢复角度。其他配置不会被覆盖。";
+                "默认关闭。启用后，只在驱动为默认配置且鼠标已连接时恢复角度。高级调校需手动载入和应用。";
             BodyText(text, 3);
             var login = ActionButton(enabled ? "关闭登录恢复" : "记住当前生效角度", () => ConfigureLogin(!enabled));
             login.IsEnabled = enabled || (HasDevice && !InvalidBase && Math.Abs(device.Angle) > .001 && Angles.Round(device.Angle) == device.Angle && !device.Distorted && !device.Accelerated);
             if (!login.IsEnabled)
                 BodyText(HasDevice && Angles.Round(device.Angle) != device.Angle ?
                 "当前角度精度高于 0.1°，请先手动应用所需角度。" : HasDevice && (device.Distorted || device.Accelerated) ?
-                "当前配置另有方向或加速参数，请用原配置工具恢复。" : "先应用一个非零角度，再开启登录恢复。", 0, "Muted", 12);
+                "当前配置另有方向或加速参数，请先在高级调校中检查。" : "先应用一个非零角度，再开启登录恢复。", 0, "Muted", 12);
             Actions(login);
             Divider();
-            Subtitle("AxisTune   1.0.0 RC 1");
+            Subtitle("AxisTune   1.0.0 RC 2");
             BodyText("独立的鼠标角度校准工具，使用 Raw Accel 官方驱动接口。本地处理测量数据，无需账户。", 0);
             Actions(ActionButton("使用帮助", () => ShowHelp(null, null)), ActionButton("许可与来源", () => Launch(Path.Combine(Assets.Base, "licenses"))));
         }
         void ConfigureLogin(bool enable)
         {
+            if (previewOnly)
+                return;
             string id = enable ? device.Id : "";
             double a = enable ? device.Angle : 0;
             Confirm(enable ? "启用登录恢复" : "关闭登录恢复", enable ?
@@ -365,6 +384,21 @@ namespace AxisTune
 
         void ApplyClick(object sender, RoutedEventArgs e)
         {
+            if (InTune || recording || busy)
+                return;
+            if (previewOnly)
+            {
+                if (invalidDraft || !Angles.Valid(draft))
+                    return;
+                try
+                {
+                    if (supplied == null)
+                        Clipboard.SetText(Angles.Number(draft));
+                    Say("已复制预览角度 " + Angles.Label(draft) + "。");
+                }
+                catch (System.Runtime.InteropServices.ExternalException) { Say("剪贴板正被使用，请稍后再试。", true); }
+                return;
+            }
             if (!state.Ready)
             {
                 OpenDriver(null, null);
@@ -391,17 +425,31 @@ namespace AxisTune
         void Undo(object sender, RoutedEventArgs e)
         {
             var item = undo;
-            if (item == null || busy || state.Fingerprint != item.After)
+            if (previewOnly || InTune || item == null || busy || state.Fingerprint != item.After)
                 return;
             string note = prefs.RestoreEnabled && prefs.RestoreId == item.DeviceId ? "请同时检查设置中的登录恢复角度。" : "";
+            if (item.OldTuning != null)
+            {
+                try
+                {
+                    item.OldTuning.Check();
+                }
+                catch (Exception ex) { Report("无法读取调校记录", ex.Message); return; }
+                Confirm("撤销上次调校", item.Name + "\n\n" + item.OldTuning.Summary() + "\n\n将恢复原先的配置关联、曲线和设备参数。旋转角度仍为 " + Angles.CurrentLabel(item.OldAngle) + "。" + note,
+                    "撤销调校", async () => await ExecuteChange(item.DeviceId, item.After, item.OldAngle, item));
+                return;
+            }
             Confirm("撤销上次应用", item.Name + "\n\n" + Angles.Label(item.NewAngle) + "    →    " + Angles.CurrentLabel(item.OldAngle) +
                 "\n\n将恢复这只鼠标原先的配置关联和旋转角度。" + (item.Previous != null ? "之后还可继续撤销上一项。" : "") + note, "撤销应用", async () => await ExecuteChange(item.DeviceId, item.After, item.OldAngle, item));
         }
 
-        async System.Threading.Tasks.Task ExecuteChange(string id, string fingerprint, double angle, Receipt previous)
+        async System.Threading.Tasks.Task ExecuteChange(string id, string fingerprint, double angle, Receipt previous, Tuning tune = null)
         {
-            if (busy || recording || backend == null)
+            if (previewOnly || InTune || busy || recording || backend == null)
                 return;
+            bool advanced = tune != null || previous?.OldTuning != null;
+            double oldDraft = draft;
+            bool keepDraft = advanced && device?.Id == id && !invalidDraft && Angles.Valid(oldDraft);
             writeLock = true;
             SetBusy(true);
             Say("正在备份、写入并核对驱动设置，约需 1 秒…");
@@ -411,21 +459,31 @@ namespace AxisTune
                 if (staleDevices)
                     throw RawConfig.Stale();
                 var service = backend;
-                await Task.Run(() => previous == null ? service.Apply(id, fingerprint, angle) : service.Undo(previous, fingerprint));
+                await Task.Run(() => previous != null ? service.Undo(previous, fingerprint) :
+                    tune != null ? ((ITuningBackend)service).ApplyTuning(id, fingerprint, tune) :
+                    service.Apply(id, fingerprint, angle));
                 prefs.LastDevice = id;
                 SavePreferences();
             }
             catch (Exception ex) { error = ex.GetBaseException().Message; }
             finally { writeLock = false; SetBusy(false); }
             await RefreshAsync(false);
+            if (keepDraft && device?.Id == id)
+                SetDraft(oldDraft);
             if (error != null)
             {
                 Report("无法确认更改", error + "\n\n已重新读取状态。请核对当前角度后再继续。");
                 return;
             }
-            if (!HasDevice || device.Id != id || Math.Abs(device.Angle - angle) > .00001)
+            if (!state.Ready || device == null || device.Id != id || Math.Abs(device.Angle - angle) > .00001)
             {
                 Say("驱动或设备状态发生变化，请刷新检查。", true);
+                return;
+            }
+            if (advanced)
+            {
+                editTune = null;
+                Say((previous == null ? "已应用并核对调校。" : "已恢复并核对原调校。") + (device.Disabled ? "当前已暂停此设备的处理。" : "旋转角度仍为 " + Angles.CurrentLabel(device.Angle) + "。"));
                 return;
             }
             Say((previous == null ? "已应用并核对 " : "已恢复并核对 ") + Angles.Label(device.Angle) + "。可以再测一次，观察偏移。");

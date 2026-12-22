@@ -20,6 +20,7 @@ namespace AxisTune.Core
         public IntPtr[] Handles = Array.Empty<IntPtr>();
         public bool Disabled, Distorted, Accelerated, Shared;
         public double Angle;
+        public Tuning Tune;
         public string Label => string.IsNullOrWhiteSpace(Name) ? (string.IsNullOrWhiteSpace(Id) ? "自动识别鼠标" : Id) : Name;
         public override string ToString() => Label;
     }
@@ -64,6 +65,17 @@ namespace AxisTune.Core
         bool CanRestoreAtLogin(string id, string expected);
     }
 
+    // An explicitly read-only launch uses a separate preference folder and no write adapter.
+    internal sealed class PreviewBackend : IBackend
+    {
+        readonly IBackend source;
+        public PreviewBackend(IBackend input) => source = input;
+        public Snapshot Inspect() => source.Inspect();
+        public bool CanRestoreAtLogin(string id, string fingerprint) => false;
+        public Receipt Apply(string id, string fingerprint, double value) => throw new NotSupportedException("只读体验模式无法写入。");
+        public Receipt Undo(Receipt receipt, string fingerprint) => throw new NotSupportedException("只读体验模式无法写入。");
+    }
+
     [DataContract]
     internal sealed class Preset
     {
@@ -88,6 +100,7 @@ namespace AxisTune.Core
         [DataMember] public double RestoreAngle = 0;
         [DataMember] public bool RestoreEnabled;
         [DataMember] public bool Dark = false;
+        [DataMember] public bool QuickMeasure;
         public static Preferences Load(string root)
         {
             var v = Disk.Read<Preferences>(Path.Combine(root, "preferences.json")) ?? new Preferences();
@@ -106,6 +119,7 @@ namespace AxisTune.Core
         [DataMember] public string DeviceId, Name, Before, After, AddedProfile, OriginalBinding, Created;
         [DataMember] public double OldAngle, NewAngle;
         [DataMember] public bool NewDevice;
+        [DataMember(EmitDefaultValue = false)] public Tuning OldTuning;
         [DataMember(EmitDefaultValue = false)] public Receipt Previous;
         public bool IsValid => !string.IsNullOrEmpty(DeviceId) && !string.IsNullOrEmpty(Before) &&
             !string.IsNullOrEmpty(After) && Before.Length == 64 && After.Length == 64 &&
@@ -120,7 +134,7 @@ namespace AxisTune.Core
             try
             {
                 using var s = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
-                if (s.Length == 0 || s.Length > 65536)
+                if (s.Length == 0 || s.Length > 2 * 1024 * 1024)
                     return null;
                 return new DataContractJsonSerializer(typeof(T)).ReadObject(s) as T;
             }

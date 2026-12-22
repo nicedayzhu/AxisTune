@@ -140,9 +140,9 @@ namespace AxisTune.Tests
                 throw new InvalidOperationException("Not found " + caption);
             Click(b);
         }
-        static void NewWindow(IBackend backend, string home, Preferences prefs)
+        static void NewWindow(IBackend backend, string home, Preferences prefs, bool preview = false)
         {
-            window = new MainWindow(home, prefs, new Journal(home), backend)
+            window = new MainWindow(home, prefs, new Journal(home), backend, preview)
             {
                 WindowStartupLocation = WindowStartupLocation.Manual,
                 Top = -16000,
@@ -239,6 +239,7 @@ namespace AxisTune.Tests
             Expect(mem.Writes == 2 && mem.Data.profiles.Count == 1 && mem.Data.devices.Count == 0, "UI undo restores bindings");
             window.Close();
             MoreUi();
+            TuneUi();
             application.Shutdown();
         }
         [STAThread]
@@ -254,6 +255,8 @@ namespace AxisTune.Tests
                     Logic();
                 if (!args.Contains("--ui-only"))
                     Advanced();
+                if (!args.Contains("--ui-only"))
+                    TuneLogic();
                 if (!args.Contains("--logic-only"))
                     Ui();
                 Console.WriteLine("PASSED " + count + " checks. No OS driver writes in this harness.");

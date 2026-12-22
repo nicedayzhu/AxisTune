@@ -18,6 +18,7 @@ namespace AxisTune
     public partial class MainWindow : Window
     {
         readonly string home;
+        readonly bool previewOnly;
         readonly Preferences prefs;
         readonly Journal journal;
         readonly IBackend supplied;
@@ -28,7 +29,11 @@ namespace AxisTune
         Receipt undo;
         MouseInput mouse;
         readonly Stopwatch clock = new Stopwatch();
-        readonly DispatcherTimer tick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        // Housekeeping only. Trajectory rendering is driven by CompositionTarget.
+        readonly DispatcherTimer tick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(75) };
+        readonly CaptureSession capture;
+        TimeSpan lastFrame = TimeSpan.MinValue;
+        bool resume;
         readonly DispatcherTimer change = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(650) };
         bool recording, busy, loading = true, changing, staleDevices, closing, writeLock;
         bool inputUnavailable, dirtyChart, invalidDraft;
@@ -45,23 +50,43 @@ namespace AxisTune
         double? Advice => AdviceAllowed && session.Result != null && session.Result.Stable &&
             Angles.Valid(session.Result.Correction(baseline)) ? session.Result.Correction(baseline) : (double?)null;
 
-        internal MainWindow(string root, Preferences preferences, Journal history, IBackend testBackend = null)
+        internal MainWindow(string root, Preferences preferences, Journal history, IBackend testBackend = null, bool preview = false)
         {
             home = root;
             prefs = preferences;
             journal = history;
             supplied = testBackend;
+            previewOnly = preview;
             InitializeComponent();
+            InitTuning();
+            if (previewOnly)
+            {
+                Title = "AxisTune RC 2 · 只读体验";
+                Caption.Text = "角度校准   /   只读体验";
+            }
             Chart.Data = session;
+            capture = new CaptureSession(Chart);
+            session.Continuous = !prefs.QuickMeasure;
+            Quick.IsChecked = prefs.QuickMeasure;
+            Continuous.IsChecked = !prefs.QuickMeasure;
+            PreviewMouseDown += (_, e) =>
+            {
+                if (recording && (e.ChangedButton == MouseButton.Right || e.ChangedButton == MouseButton.Left))
+                {
+                    e.Handled = true;
+                    Stop(true);
+                }
+            };
+            Chart.LostMouseCapture += (_, __) => { if (recording) Stop(true); };
             ApplyTheme();
             var area = SystemParameters.WorkArea;
             Width = Math.Min(Width, Math.Max(MinWidth, area.Width - 32));
             Height = Math.Min(Height, Math.Max(MinHeight, area.Height - 32));
             tick.Tick += Tick;
-            change.Tick += async (_, __) => { change.Stop(); if (!HasPanel && !busy && !closing) await RefreshAsync(true); else staleDevices = true; };
+            change.Tick += async (_, __) => { change.Stop(); if (!HasPanel && !InTune && !busy && !closing) await RefreshAsync(true); else staleDevices = true; };
             Loaded += Start;
             Closing += ClosingWindow;
-            Closed += (_, __) => { closing = true; tick.Stop(); change.Stop(); mouse?.Dispose(); };
+            Closed += (_, __) => { closing = true; ReleaseRecording(); DisposeTuning(); change.Stop(); mouse?.Dispose(); };
         }
         void ApplyTheme()
         {
@@ -70,6 +95,7 @@ namespace AxisTune
                 "M15 10 A5 5 0 1 1 5 10 A5 5 0 1 1 15 10 M10 0 V2 M10 18 V20 M0 10 H2 M18 10 H20 M3 3 L4.5 4.5 M15.5 15.5 L17 17 M17 3 L15.5 4.5 M4.5 15.5 L3 17" :
                 "M 18 13 A 8 8 0 1 1 10 2 A 7 7 0 0 0 18 13 Z");
             Chart.InvalidateVisual();
+            ResponseChart.InvalidateVisual();
         }
         void ToggleTheme(object sender, RoutedEventArgs e)
         {
@@ -139,6 +165,8 @@ namespace AxisTune
             if (recording)
                 Stop(false);
             staleDevices = true;
+            if (InTune)
+                RefreshTuneStatus();
             change.Stop();
             change.Start();
         }
@@ -156,7 +184,7 @@ namespace AxisTune
             }
             if (device?.Disabled == true)
             {
-                Say("当前鼠标在 Raw Accel 中被禁用。无法给它写入角度。", true);
+                Say("已暂停这只鼠标的处理。可在「高级调校」的「设备」中启用。", true);
                 return;
             }
             if (InvalidBase)
@@ -196,6 +224,8 @@ namespace AxisTune
                 if (supplied == null)
                     Assets.Libraries(Assets.Base);
                 backend = supplied ?? Assets.Open(journal);
+                if (previewOnly)
+                    backend = new PreviewBackend(backend);
                 var snapshot = backend.Inspect();
                 if (snapshot.State == DriverState.MissingRuntime && supplied == null)
                     snapshot.VerifiedNoDriver = !Assets.DriverPresent;
@@ -219,7 +249,7 @@ namespace AxisTune
         }
         async Task RefreshAsync(bool keep)
         {
-            if (recording || busy || closing)
+            if (InTune || recording || busy || closing)
                 return;
             SetBusy(true);
             Say("正在读取鼠标和驱动状态…");
@@ -233,11 +263,12 @@ namespace AxisTune
             var selected = state.Find(id);
             if (selected == null && !keep && state.Targets.Count == 1)
                 selected = state.Targets[0];
-            bool reset = !keep || previous.Fingerprint != state.Fingerprint || previous.State != state.State || device?.Id != selected?.Id;
+            bool handleGone = resume && measuredHandle != IntPtr.Zero && selected != null && Array.IndexOf(selected.Handles, measuredHandle) < 0;
+            bool reset = handleGone || !keep || previous.Fingerprint != state.Fingerprint || previous.State != state.State || device?.Id != selected?.Id;
             device = selected;
             undo = state.Ready ? journal.Recover(state.Fingerprint) : null;
             DriverStatus.Text = state.Status;
-            DriverButton.ToolTip = state.Advice;
+            DriverButton.ToolTip = previewOnly ? "查看只读体验说明" : state.Advice;
             DriverDot.SetResourceReference(ShapeFill, state.Ready ? "Ok" : "Dot");
             if (reset)
                 ResetForTarget();
@@ -248,6 +279,7 @@ namespace AxisTune
         async void Reload(object sender, RoutedEventArgs e) => await RefreshAsync(true);
         void ResetForTarget()
         {
+            resume = false;
             session.Clear();
             baseline = HasDevice ? device.Angle : 0;
             SetDraft(Angles.Valid(baseline) ? baseline : 0);
@@ -258,8 +290,10 @@ namespace AxisTune
             {
                 if (HasPanel)
                     HideDialog(null, null);
+                else if (InTune)
+                    CloseTuning(null, null);
                 else if (recording)
-                    Stop(false);
+                    Stop(session.Continuous);
                 else if (ValueBox.IsKeyboardFocusWithin)
                 {
                     SetDraft(editOrigin);
@@ -268,7 +302,7 @@ namespace AxisTune
                 e.Handled = true;
                 return;
             }
-            if (HasPanel || busy || Keyboard.FocusedElement is TextBox)
+            if (InTune || HasPanel || busy || Keyboard.FocusedElement is TextBox)
                 return;
             if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.None && !e.IsRepeat)
             {
@@ -282,7 +316,7 @@ namespace AxisTune
         void LoseFocus(object sender, EventArgs e)
         {
             if (recording)
-                Stop(false);
+                Stop(session.Continuous);
         }
 
         void UpdateView()
@@ -292,19 +326,31 @@ namespace AxisTune
             bool free = !busy && !recording;
             MouseName.Text = device?.Label ?? "自动识别鼠标";
             PickDevice.ToolTip = device?.Id ?? "测量时按第一只移动的鼠标识别";
-            PickDevice.IsEnabled = Refresh.IsEnabled = Presets.IsEnabled = SettingsButton.IsEnabled = Help.IsEnabled = DriverButton.IsEnabled = free;
+            AdvancedButton.IsEnabled = PickDevice.IsEnabled = Refresh.IsEnabled = Presets.IsEnabled = SettingsButton.IsEnabled = Help.IsEnabled = DriverButton.IsEnabled = free;
             AngleBox.IsEnabled = Range.IsEnabled = free;
             Zero.IsEnabled = free && Math.Abs(draft) > .001;
             Minus.IsEnabled = draft > -Angles.Limit;
             Plus.IsEnabled = draft < Angles.Limit;
-            UndoButton.IsEnabled = free && state.Ready && undo != null && undo.After == state.Fingerprint && state.Find(undo.DeviceId) != null;
-            Clear.IsEnabled = free && (session.Strokes.Count > 0 || session.Rejected > 0);
+            UndoButton.IsEnabled = free && !previewOnly && state.Ready && undo != null && undo.After == state.Fingerprint && state.Find(undo.DeviceId) != null;
+            Clear.IsEnabled = free && (session.Packets > 0 || session.Rejected > 0);
+            MeasureModes.IsEnabled = free;
+            CopyResult.IsEnabled = free && session.Result != null;
+            CopyResult.Visibility = recording ? Visibility.Collapsed : Visibility.Visible;
+            SampleCount.Visibility = recording ? Visibility.Visible : Visibility.Collapsed;
+            PlotTitle.Text = recording ? "实时轨迹" : "横移轨迹";
+            Chart.ToolTip = recording ? null : "点击开始或继续测量。测量时暂时锁定指针，右键或空格可释放。";
             MeasureButton.IsEnabled = !busy && !inputUnavailable;
-            MeasureLabel.Text = recording ? "结束测量" : session.Strokes.Count > 0 ? "重新测量" : "开始测量";
+            MeasureLabel.Text = recording ? (session.Continuous ? "暂停测量" : "结束测量")
+                : resume ? "继续测量" : session.Strokes.Count > 0 ? "重新测量" : "开始测量";
             PlayGlyph.Data = Geometry.Parse(recording ? "M1 1 H14 V14 H1 Z" : "M1 1 L12 8 L1 15 Z");
             Apply.Style = (Style)FindResource(state.Ready ? "Primary" : "Btn");
             Apply.Content = busy ? (writeLock ? "写入并核对中…" : "正在读取…") : !state.Ready ? "驱动管理" : device == null ? "选择鼠标" : "应用到鼠标";
             Apply.IsEnabled = free && !invalidDraft && (!state.Ready || device == null || (HasDevice && !InvalidBase && Math.Abs(device.Angle - draft) > .00001));
+            if (previewOnly)
+            {
+                Apply.Content = "复制预览角度";
+                Apply.IsEnabled = free && !invalidDraft && Angles.Valid(draft);
+            }
             Current.Text = !state.Ready ? "未连接" : device == null ? "未选择" : device.Disabled ? "已禁用" : Angles.CurrentLabel(device.Angle);
             var rec = Advice;
             Recommended.Text = rec.HasValue ? Angles.Label(rec.Value) : "—";
@@ -314,11 +360,14 @@ namespace AxisTune
             if (invalidDraft)
                 Detail.Text = "请输入 −45 到 +45 之间的角度，可精确到 0.1°。";
             else if (recording)
-                Detail.Text = "自然地左右横移。无需点击，稳定完成 6 次单程后会自动结束。";
+                Detail.Text = session.Continuous ? "左右往返，稳定后可随时右键暂停。再点轨迹区继续，清空可重新开始。" :
+                    "自然地左右横移。稳定完成 6 次单程后会自动结束。";
             else if (InvalidBase || device?.Disabled == true)
                 Detail.Text = "请先检查当前鼠标的驱动设置。";
             else if (device?.Distorted == true)
                 Detail.Text = "检测到角度吸附或非等比设置，已暂停角度建议。";
+            else if (previewOnly)
+                Detail.Text = rec.HasValue ? "点击「采用」查看校准前后的轨迹。可以复制角度或保存为本地方案。" : "只读体验可自由测量、预览和保存。所有操作都不会写入鼠标驱动。";
             else if (!state.Ready)
                 Detail.Text = state.State == DriverState.Missing ? "无需驱动即可测量和保存方案。应用到鼠标需先安装 Raw Accel。" : state.Advice;
             else if (device == null)
@@ -336,8 +385,8 @@ namespace AxisTune
         {
             var result = session.Result;
             int count = session.Strokes.Count;
-            Passes.Text = count.ToString();
-            GoalText.Text = count > Calibration.Goal ? " 次" : " / 6";
+            Passes.Text = session.Total.ToString();
+            GoalText.Text = session.Continuous || count > Calibration.Goal ? " 次" : " / 6";
             Residual.Text = result != null ? Angles.Label(result.Residual) : "—";
             Stability.Text = result == null ? "—" : result.Stable ? "稳定" : !result.Bidirectional ? "需往返" :
                 count < Calibration.Goal ? "采集中" : "需复测";
@@ -348,7 +397,7 @@ namespace AxisTune
             Stability.SetResourceReference(ForegroundProperty, result?.Stable == true ? "Ok" : "Text");
             Chart.Running = recording;
             Chart.Delta = draft - baseline;
-            Legend.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            Legend.Visibility = count > 0 && !recording ? Visibility.Visible : Visibility.Collapsed;
             PreviewLine.Visibility = PreviewText.Visibility = Math.Abs(Chart.Delta) >= .05 ? Visibility.Visible : Visibility.Collapsed;
             Chart.InvalidateVisual();
         }
@@ -424,8 +473,46 @@ namespace AxisTune
                 Say("已恢复原预览。请输入 −45 到 +45 之间的角度，支持一位小数。", true);
             }
         }
+        void ModeChanged(object sender, RoutedEventArgs e)
+        {
+            if (loading || recording)
+                return;
+            bool next = Continuous.IsChecked == true;
+            if (next == session.Continuous)
+                return;
+            prefs.QuickMeasure = !next;
+            session.Continuous = next;
+            resume = false;
+            SavePreferences();
+            UpdateView();
+            Say(next ? "连续测量可随时暂停和继续，下一次开始时重新计数。" : "快速测量在取得稳定结果后自动结束。");
+        }
+        void CopyMeasurement(object sender, RoutedEventArgs e)
+        {
+            var r = session.Result;
+            if (r == null || recording)
+                return;
+            var text = "AxisTune  ·  横移 " + session.Total + " 次，样本 " + session.Packets + " 个" +
+                       Environment.NewLine + "实测偏移 " + Angles.Label(r.Residual) + "，" +
+                       (r.Stable ? "稳定" : "需复测") + "，离散程度 " + Angles.Label(r.Spread) +
+                       (Advice.HasValue ? Environment.NewLine + "建议角度 " + Angles.Label(Advice.Value) +
+                       "（当前基准 " + Angles.CurrentLabel(baseline) + "）" : "");
+            try
+            {
+                if (supplied == null)
+                    Clipboard.SetText(text);
+                Say("已复制本次结果。");
+            }
+            catch (System.Runtime.InteropServices.ExternalException) { Say("剪贴板正被使用，请稍后再试。", true); }
+        }
+        void ChartPressed(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            ToggleMeasure(null, null);
+        }
         void ClearData(object sender, RoutedEventArgs e)
         {
+            resume = false;
             session.Clear();
             UpdateView();
             ReadyText();
@@ -437,24 +524,42 @@ namespace AxisTune
                 Stop(true);
                 return;
             }
-            if (busy || HasPanel || inputUnavailable)
+            if (InTune || busy || HasPanel || inputUnavailable || staleDevices)
                 return;
-            session.Clear();
-            lastCount = lastReject = 0;
-            measuredHandle = IntPtr.Zero;
+            if (supplied == null)
+            {
+                Chart.Focus();
+                if (!capture.Begin())
+                {
+                    Say("无法锁定测量区，请先点击当前窗口后再试。", true);
+                    return;
+                }
+            }
+            if (!resume || !session.Continuous)
+            {
+                session.Clear();
+                measuredHandle = IntPtr.Zero;
+            }
+            resume = false;
+            Chart.Trail.Reset();
+            lastFrame = TimeSpan.MinValue;
+            lastCount = session.Total;
+            lastReject = session.Rejected;
             foreign = null;
             baseline = HasDevice ? device.Angle : 0;
             recording = true;
             if (mouse != null)
                 mouse.Recording = true;
             clock.Restart();
+            CompositionTarget.Rendering += RenderFrame;
+            SampleCount.Text = "样本  " + session.Packets;
             tick.Start();
             UpdateView();
-            Say("自然地来回移动鼠标，避免刻意描线。按 Esc 可以取消。");
+            Say("测量中，右键或空格暂停。自然地左右横移，无需追着屏幕上的线移动。");
         }
         internal void Motion(IntPtr handle, int dx, int dy)
         {
-            if (!recording || clock.ElapsedMilliseconds < 140 || session.Done)
+            if (!recording || clock.ElapsedMilliseconds < 55 || session.Done)
                 return;
             if (measuredHandle == IntPtr.Zero)
             {
@@ -481,9 +586,26 @@ namespace AxisTune
                 foreign = null;
             }
             if (measuredHandle != handle)
+            {
+                foreign = "为避免混合数据，只记录本轮开始时移动的鼠标。请先清空测量再换鼠标。";
                 return;
-            session.Move(dx, dy, clock.ElapsedMilliseconds);
+            }
+            foreign = null;
+            long ms = clock.ElapsedMilliseconds;
+            session.Move(dx, dy, ms);
+            Chart.Trail.Receive(dx, dy, ms);
             dirtyChart = true;
+        }
+        void RenderFrame(object sender, EventArgs args)
+        {
+            if (!recording || !(args is RenderingEventArgs frame) || frame.RenderingTime == lastFrame)
+                return;
+            lastFrame = frame.RenderingTime;
+            if (Chart.Trail.Frame(clock.ElapsedMilliseconds, session) || dirtyChart)
+            {
+                dirtyChart = false;
+                Chart.InvalidateVisual();
+            }
         }
         void Tick(object sender, EventArgs e)
         {
@@ -495,14 +617,15 @@ namespace AxisTune
                 foreign = null;
             }
             session.Idle(clock.ElapsedMilliseconds);
-            if (session.Done || clock.ElapsedMilliseconds >= 45000)
+            SampleCount.Text = "样本  " + session.Packets.ToString("N0");
+            if (session.Done || clock.ElapsedMilliseconds >= (session.Continuous ? 180000 : 45000))
             {
                 Stop(true);
                 return;
             }
-            if (lastCount != session.Strokes.Count || lastReject != session.Rejected)
+            if (lastCount != session.Total || lastReject != session.Rejected)
             {
-                lastCount = session.Strokes.Count;
+                lastCount = session.Total;
                 lastReject = session.Rejected;
                 UpdateView();
                 dirtyChart = false;
@@ -512,27 +635,31 @@ namespace AxisTune
                     Issue.TooSteep => "请沿桌面左右移动，尽量避免纵向移动。",
                     Issue.Uneven => "这一次轨迹弯曲较大，请放松手腕后继续。",
                     Issue.Noise => "已忽略一次异常跳动。",
+                    _ when session.Continuous && session.Result?.Stable == true => "结果已稳定。右键或空格暂停后可预览，继续移动可增加样本。",
                     _ => lastCount >= 6 ? "两边有些差异，再往返几次。" : "已记录 " + lastCount + " 次横移，请继续往返。"
                 };
                 Say(tip);
             }
-            if (dirtyChart)
-            {
-                dirtyChart = false;
-                Chart.InvalidateVisual();
-            }
             if (clock.ElapsedMilliseconds >= 4500 && measuredHandle == IntPtr.Zero)
                 Say("没收到相对位移。请检查鼠标选择，触控屏或虚拟机的绝对定位无法测量。", true);
+        }
+        void ReleaseRecording()
+        {
+            recording = false;
+            CompositionTarget.Rendering -= RenderFrame;
+            tick.Stop();
+            clock.Stop();
+            if (mouse != null)
+                mouse.Recording = false;
+            if (supplied == null)
+                capture.Dispose();
         }
         internal void Stop(bool finish)
         {
             if (!recording)
                 return;
-            tick.Stop();
-            clock.Stop();
-            recording = false;
-            if (mouse != null)
-                mouse.Recording = false;
+            ReleaseRecording();
+            resume = finish && session.Continuous && session.Packets > 0;
             if (finish)
                 session.Finish();
             else

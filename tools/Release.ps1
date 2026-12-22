@@ -6,7 +6,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $version = ([xml](Get-Content -LiteralPath (Join-Path $root 'Directory.Build.props') -Raw)).Project.PropertyGroup.Version
 if ($version -notmatch '^\d+\.\d+\.\d+(-[a-z0-9.]+)?$') { throw 'Invalid release version' }
 $tag = "AxisTune-v$version"
-$release = Join-Path $root 'dist'
+$release = Join-Path (Join-Path $root 'dist') $tag
 $bin = Join-Path $root 'src\AxisTune\bin\Release\net48'
 $test = Join-Path $root 'tests\AxisTune.Tests\bin\Release\net48\AxisTune.Tests.exe'
 $stage = Join-Path $root ('.build\pkg-' + [IO.Path]::GetRandomFileName())
@@ -85,7 +85,7 @@ $log = Join-Path $qa 'tests.log'
 if ($LASTEXITCODE -ne 0 -or !(Select-String -LiteralPath $log -Pattern '^PASSED \d+ checks\.' -Quiet)) {
     throw 'The test suite failed. No release has been published.'
 }
-foreach ($image in @('01-start','06-dark-compare','10-compact','11-compare','12-prompt','13-applied')) {
+foreach ($image in @('01-start','06-dark-compare','10-compact','11-compare','12-prompt','13-applied','14-live','16-natural','17-split','19-ratios','21-device','22-confirm','23-compact','24-offline','25-preview')) {
     if (!(Test-Path -LiteralPath (Join-Path $qa "$image.png") -PathType Leaf)) { throw "Missing UI render: $image" }
 }
 $runtimeFiles = @(
@@ -104,6 +104,8 @@ foreach ($file in ($runtimeFiles | Select-Object -Skip 2)) {
 $guide = [IO.File]::ReadAllText((Join-Path $root 'PLAYER-GUIDE.txt')).Replace([string][char]13,'')
 $guide = $guide.Replace([string][char]10,[Environment]::NewLine)
 [IO.File]::WriteAllText((Join-Path $package 'PLAYER-GUIDE.txt'),$guide,[Text.UTF8Encoding]::new($true))
+$shortcut = '@echo off' + [Environment]::NewLine + 'start "" "%~dp0AxisTune.exe" --preview' + [Environment]::NewLine
+[IO.File]::WriteAllText((Join-Path $package 'Preview.cmd'),$shortcut,[Text.Encoding]::ASCII)
 Write-ChecksumFile $package @(Get-RelativePackageFiles $package)
 
 # Intentionally list each source entry. Never copy arbitrary files from a developer's working tree.
@@ -117,8 +119,11 @@ $sourceFiles = $notices + @(
     'src/AxisTune/Program.cs','src/AxisTune/MainWindow.xaml.cs','src/AxisTune/Panels.cs','src/AxisTune/Plot.cs','src/AxisTune/Theme.cs',
     'src/AxisTune/Core/Assets.cs','src/AxisTune/Core/Calibration.cs','src/AxisTune/Core/Driver.cs',
     'src/AxisTune/Core/Models.cs','src/AxisTune/Core/MouseInput.cs',
+    'src/AxisTune/Core/MotionTrail.cs','src/AxisTune/Core/NativeTune.cs','src/AxisTune/Core/Tuning.cs',
+    'src/AxisTune/CaptureSession.cs','src/AxisTune/CurvePlot.cs','src/AxisTune/TuningPage.cs',
     'tests/AxisTune.Tests/AxisTune.Tests.csproj','tests/AxisTune.Tests/Program.cs',
-    'tests/AxisTune.Tests/Logic.cs','tests/AxisTune.Tests/Advanced.cs'
+    'tests/AxisTune.Tests/Logic.cs','tests/AxisTune.Tests/Advanced.cs',
+    'tests/AxisTune.Tests/TuningTests.cs','tests/AxisTune.Tests/TuningUi.cs'
 )
 foreach ($file in $sourceFiles) { Copy-ReleaseEntry $root $source $file }
 $winZip = "$tag-win-x64.zip"
@@ -130,7 +135,7 @@ $portable = Join-Path $release 'AxisTune'
 $manifest = @(Get-RelativePackageFiles $package)
 if (Test-Path -LiteralPath $portable) {
     $extra = @(Get-RelativePackageFiles $portable | Where-Object { $_ -notin $manifest })
-    if ($extra.Count -gt 0) { throw 'The portable output contains extra files. Use a clean dist/AxisTune folder.' }
+    if ($extra.Count -gt 0) { throw 'The portable output contains extra files. Use a clean version-specific portable folder.' }
 }
 New-Item -ItemType Directory -Path $portable -Force | Out-Null
 foreach ($file in $manifest) { Copy-ReleaseEntry $package $portable $file }

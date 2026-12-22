@@ -82,8 +82,21 @@ namespace AxisTune.Core
         {
             get; private set;
         }
-        public bool Done => strokes.Count >= MaxSwipes ||
-            (strokes.Count >= Goal && Result != null && Result.Stable && Result.Accepted >= Goal - 1);
+        public const int History = 36;
+        public bool Continuous
+        {
+            get; set;
+        }
+        public int Total
+        {
+            get; private set;
+        }
+        public long Packets
+        {
+            get; private set;
+        }
+        public bool Done => !Continuous && (strokes.Count >= MaxSwipes ||
+            (strokes.Count >= Goal && Result != null && Result.Stable && Result.Accepted >= Goal - 1));
         int sign, extreme;
         long lastMove;
 
@@ -93,7 +106,8 @@ namespace AxisTune.Core
             strokes.Clear();
             Result = null;
             LastIssue = Issue.None;
-            Rejected = sign = extreme = 0;
+            Rejected = sign = extreme = Total = 0;
+            Packets = 0;
             lastMove = 0;
         }
 
@@ -111,6 +125,7 @@ namespace AxisTune.Core
             Idle(milliseconds);
             if (Done)
                 return;
+            Packets++;
             lastMove = milliseconds;
             if (points.Count == 0)
                 points.Add(new Sample(0, 0));
@@ -185,6 +200,9 @@ namespace AxisTune.Core
                 Rejected++;
                 return;
             }
+            Total++;
+            if (strokes.Count == History)
+                strokes.RemoveAt(0);
             strokes.Add(stroke);
             Result = EstimateAngle(strokes);
         }

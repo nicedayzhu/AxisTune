@@ -12,9 +12,10 @@ namespace AxisTune
         public static int Main(string[] args)
         {
             bool restore = args.Length == 1 && args[0] == "--restore";
-            if (args.Length != 0 && !restore)
+            bool preview = args.Length == 1 && args[0] == "--preview";
+            if (args.Length != 0 && !restore && !preview)
                 return 2;
-            using var mutex = new Mutex(true, @"Local\AxisTune.Desktop.v1", out bool first);
+            using var mutex = new Mutex(true, preview ? @"Local\AxisTune.Preview.v1" : @"Local\AxisTune.Desktop.v1", out bool first);
             if (!first)
             {
                 if (!restore)
@@ -23,7 +24,7 @@ namespace AxisTune
             }
             try
             {
-                var root = Disk.DefaultRoot;
+                var root = preview ? Path.Combine(Disk.DefaultRoot, "Preview") : Disk.DefaultRoot;
                 var prefs = Preferences.Load(root);
                 var journal = new Journal(root);
                 if (restore)
@@ -42,7 +43,7 @@ namespace AxisTune
                     return result;
                 }
                 var app = new Application();
-                return app.Run(new MainWindow(root, prefs, journal));
+                return app.Run(new MainWindow(root, prefs, journal, preview: preview));
             }
             catch (Exception e)
             {
