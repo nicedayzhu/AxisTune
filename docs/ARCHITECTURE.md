@@ -4,7 +4,11 @@
 
 `Core/MouseInput.cs` 注册当前进程的鼠标 Raw Input。只在测量期间接收前台 `WM_INPUT` 位移，忽略键盘、空设备、绝对坐标和无位移报告。64 位 `RAWINPUTHEADER` 占 24 字节，鼠标包占 48 字节。设备变化通过 `WM_INPUT_DEVICE_CHANGE` 触发重新枚举。参考微软的 [RAWINPUT](https://learn.microsoft.com/windows/win32/api/winuser/ns-winuser-rawinput) 和 [RAWMOUSE](https://learn.microsoft.com/windows/win32/api/winuser/ns-winuser-rawmouse)。
 
-`Core/Calibration.cs` 在一次测量中锁定首个匹配的设备句柄。开头 140 毫秒留给点击后的稳定动作。横向反转或静止 280 毫秒会分割单程。每次至少积累 120 个横向计数，并检查回折、陡度与弯曲程度。长轨迹在内存中降采样。单次会话最长 45 秒，最多取 12 次有效横移。
+`MainWindow.xaml.cs` 在一次测量中锁定首个匹配的设备句柄，连续模式暂停后继续沿用。开头 55 毫秒留给点击后的稳定动作。`CaptureSession.cs` 在窗口处于前台时使用 WPF 鼠标捕获，在系统尚未限制光标时调用 [ClipCursor](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-clipcursor) 将指针留在图内。暂停、失焦、失去捕获或关闭都会释放本轮限制。自动化界面测试使用模拟输入，不操作实际指针。
+
+`Core/Calibration.cs` 按横向反转或静止 280 毫秒分割单程。每次至少积累 120 个横向计数，并检查回折、陡度与弯曲程度。长轨迹在内存中降采样。连续模式用最近 36 次有效横移估计，累计数独立保留，180 秒后暂停。快速模式满足稳定条件后结束，最多 45 秒或 12 次有效横移。
+
+`Core/MotionTrail.cs` 的环形缓冲最多容纳 512 个轨迹点，仅绘图合并 2 毫秒内的报告。原始位移逐包传给估计器。[CompositionTarget.Rendering](https://learn.microsoft.com/dotnet/desktop/wpf/graphics-multimedia/how-to-render-on-a-per-frame-interval-using-compositiontarget) 在测量期间调度绘制，按渲染时间去重。轨迹在约 760 毫秒内淡出。角度指针和视野缩放按经过的时间过渡。75 毫秒的计时器负责统计、空闲检测和超时，不决定绘图帧率。此设计参考了 [Mouse Tester Pro](https://mouse-tester-pro.netlify.app/) 的连续横移、右键暂停和结果复制交互，未使用其脚本、素材或品牌修正参数。
 
 每条轨迹按水平位移均匀重采样成 65 点，去掉首尾各 5 点后进行最小二乘拟合。保留斜率与角度，按中位数和绝对中位差剔除离群值。分别取向左、向右的角度中位数，再等权平均。稳定条件如下。
 
@@ -23,10 +27,18 @@
 | 枚举 | [MultiHandleDevice.GetList](https://github.com/RawAccelOfficial/rawaccel/blob/v1.7.1/wrapper/input.cpp) 按设备 ID 合并句柄。硬件 ID 相同的设备无法进一步隔离。 |
 | 读取 | [VersionHelper.ValidOrThrow、DriverConfig.GetActive](https://github.com/RawAccelOfficial/rawaccel/blob/v1.7.1/wrapper/wrapper.cpp) 取得当前状态。上游 [read](https://github.com/RawAccelOfficial/rawaccel/blob/v1.7.1/common/rawaccel-io.hpp#L42-L68) 在空状态下合成默认配置。 |
 | 选择 | 遵循 [DeviceSetup](https://github.com/RawAccelOfficial/rawaccel/blob/v1.7.1/driver/driver.cpp#L368-L432) 的设备和配置名规则。未指定时使用第一个配置。 |
-| 修改 | 从 `ManagedAccel.Settings` 独立复制已有参数，只改变 `rotation`。默认或共享配置另建专用副本并仅修改目标关联。独立配置通过 `SetProfileAt` 同步到官方对象。 |
+| 修改 | 从 `ManagedAccel.Settings` 独立复制已有参数。首页只改变 `rotation`，高级调校保留原始精度的旋转并更新曲线和设备配置。默认或共享配置另建专用副本并仅修改目标关联。独立配置通过 `SetProfileAt` 同步到官方对象。 |
 | 写入 | `DriverConfig.Errors` 校验后，`Activate` 走上游接口。保留驱动的[写入延时](https://github.com/RawAccelOfficial/rawaccel/blob/v1.7.1/driver/driver.cpp#L445-L451)。界面在后台任务中等待，再读取配置并核对。 |
 
 向量变换见上游[旋转设置及应用](https://github.com/RawAccelOfficial/rawaccel/blob/v1.7.1/common/rawaccel.hpp#L284-L340)。自动化用例也用官方 `ManagedAccel.Accelerate` 核对方向。测试使用内存接收写入请求，实际系统只执行只读枚举与状态检查。
+
+## 高级调校与响应图
+
+`Core/Tuning.cs` 表示设备和曲线参数，排除了设备标识、配置名及旋转角度。`Core/NativeTune.cs` 双向映射官方 `Profile` 和 `DeviceConfig`。线性对应指数为 2 的经典曲线，查找表存储 2 到 257 个按输入速度递增的正数对。表的第二列按 `gain` 标志解释为输出速度或灵敏度。保存前统一浮点表示，移除未启用的查找表文本。原配置的 `minimumSpeed` 和 `setExtraInfo` 等未提供调节的字段保留在官方副本中。
+
+`ResponseSampler` 使用官方 [ManagedAccel](https://github.com/RawAccelOfficial/rawaccel/blob/v1.7.1/wrapper/wrapper.cpp) 计算 240 个非零速度点。图的横轴是输入 counts/ms，未填设备 DPI 时传入系数 1，否则传入 `1000 / DPI`。稳态预览将旋转和三个平滑半衰期清零。左右、上下倍率按[上游方向修正](https://github.com/RawAccelOfficial/rawaccel/blob/v1.7.1/common/rawaccel.hpp)处理。零点沿用第一档灵敏度，速度取输入速度与倍率的乘积，增益用输出速度的有限差分估计。曲线用于比较轴向响应，不能反映实际回报抖动、斜向轨迹和时间延迟。
+
+参数页只操作草稿。输入数字后等待 50 毫秒合并更新，禁止未完成、非有限、超出范围的输入。设备热插拔使原草稿不能应用，仍能本地保存。确认后重新校验原配置、目标参数和预览输出。驱动更新、撤销及预览分别保留当前生效角度与尚未写入的角度草稿。
 
 ## 写入、失败与撤销
 
@@ -34,9 +46,11 @@
 2. 用户确认后，重新检查接口版本、设备连接、配置名、绑定、禁用状态和指纹。失败时不发送写入。
 3. 先将当前配置的官方 JSON 放入 `Backups`，将预期结果与反向操作记录写入 `pending.json`。写文件采用同目录临时文件及替换操作。无法备份则停止。
 4. 写入前再次读取并比较。调用官方接口成功后，核对目标角度与整份新配置指纹。读回失败时不自动重试，避免覆盖其他配置工具的操作。上游没有跨进程原子比较并写入接口，因此仍应避免并发操作。
-5. 成功后把撤销链保存至 `undo.json`。若进程被打断，只在驱动当前指纹匹配时使用未完成记录。每次撤销都会先重建配置、核对旧指纹，再按同样的步骤备份和写入。只保留连续 12 次可撤销操作。备份 JSON 供检查和手工比对，不能代替原始二进制驱动快照。
+5. 成功后把撤销链保存至 `undo.json`。若进程被打断，只在驱动当前指纹匹配时使用未完成记录。调校记录还包含旧曲线和设备参数。每次撤销都会先重建配置、核对旧指纹，再按同样的步骤备份和写入。只保留连续 12 次可撤销操作。备份 JSON 供检查和手工比对，不能代替原始二进制驱动快照。
 
-设置与方案保存在 `%LOCALAPPDATA%\AxisTune\preferences.json`。可选登录恢复由当前用户显式启用，在 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 创建 `AxisTune` 值。登录进程会核对偏好、注册路径和当前设备，只在驱动配置与 `DriverConfig.GetDefault()` 完全一致时恢复一个角度。最多检查 5 次，之后退出。该功能默认关闭。
+设置和 24 个角度方案保存在 `%LOCALAPPDATA%\AxisTune\preferences.json`，16 个调校方案保存在同目录的 `tuning.json`。`--preview` 使用独立实例互斥量与 `Preview` 子目录。只读适配器仅转发检查请求，不提供调校写入接口，界面禁用安装、卸载与登录项管理。
+
+可选登录恢复由当前用户显式启用，在 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 创建 `AxisTune` 值。登录进程会核对偏好、注册路径和当前设备，只在驱动配置与 `DriverConfig.GetDefault()` 完全一致时恢复一个角度。最多检查 5 次，之后退出。该功能默认关闭。
 
 ## 发行依赖
 
