@@ -1,10 +1,12 @@
 # AxisTune
 
+[下载 Windows x64 预发布版](https://github.com/nicedayzhu/AxisTune/releases/tag/v1.0.0-rc.2) · [高级调校图解](docs/TUNING.md) · [玩家指南](PLAYER-GUIDE.txt)
+
 给习惯横向拉枪的玩家用的鼠标角度校准工具。用平时的握姿左右横移，先看实测轨迹，再比较校准预览。测量、存方案、看曲线都可以在没有 Raw Accel 驱动的电脑上完成。
 
 ![实测轨迹与角度预览](docs/images/light.png)
 
-截图来自 WPF 窗口，使用模拟设备和测试轨迹。[首次启动](docs/images/start.png) · [测量中](docs/images/live.png) · [深色预览](docs/images/dark.png) · [玩家指南](PLAYER-GUIDE.txt) · [实现说明](docs/ARCHITECTURE.md) · [验证记录](docs/VALIDATION.md)
+截图来自 WPF 窗口，使用模拟设备和测试轨迹。[首次启动](docs/images/start.png) · [测量中](docs/images/live.png) · [深色预览](docs/images/dark.png) · [实现说明](docs/ARCHITECTURE.md) · [验证记录](docs/VALIDATION.md)
 
 ## 开始测量
 
@@ -23,7 +25,11 @@ Windows 10 / 11 x64，**1.0.0 RC 2 候选版**。下载 `AxisTune-v1.0.0-rc.2-wi
 
 ## 高级调校
 
-首页保留角度测量。点击工具栏「高级调校」进入第二页，修改参数后先看右侧响应图。点「保存方案」可保存 16 组命名调校。调校方案不含旋转角度和设备标识，可在载入后重新核对设备参数。
+**只想修正横移偏角，留在首页即可。** 如果慢速瞄准合适、快速转身不够远，可以试「自然」曲线。上下微调过快则可以试「纵横比」。[图解指南](docs/TUNING.md)给出两个可复现的离线练习和五张实图。
+
+「离线预览」表示没有读到所选鼠标的驱动配置，和联网状态无关。可以查看曲线、保存方案，桌面和游戏中的鼠标移动保持不变。「只读体验」会额外关闭驱动安装和写入功能。
+
+点击工具栏「高级调校」进入第二页，修改参数后先看右侧响应图。点「保存方案」可保存 16 组命名调校。调校方案不含旋转角度和设备标识，可在载入后重新核对设备参数。
 
 ![分轴调校与响应预览](docs/images/tuning.png)
 
@@ -59,6 +65,8 @@ Windows 10 / 11 x64，**1.0.0 RC 2 候选版**。下载 `AxisTune-v1.0.0-rc.2-wi
 - 驱动文件 `rawaccel.sys` 有微软硬件兼容性签名。AxisTune 主程序和上游安装器没有代码签名。核对文件来源及独立公布的 SHA-256 后再使用。系统策略阻止加载时，请保留系统安全设置并停止安装。
 
 ## 从源码构建
+
+复现本次发行包请使用 `v1.0.0-rc.2` 标签或 [RC 2 源码包](https://github.com/nicedayzhu/AxisTune/releases/download/v1.0.0-rc.2/AxisTune-v1.0.0-rc.2-source.zip)。`main` 分支另有后续更新的图解指南。
 
 需要 Windows x64、.NET SDK 10、.NET Framework 4.8 Developer Pack、上述运行库和 PowerShell。使用发行时已验证的图标。只有重新绘制图标时才需要运行 `tools\Icon.ps1`。
 

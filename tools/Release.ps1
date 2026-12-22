@@ -111,9 +111,11 @@ Write-ChecksumFile $package @(Get-RelativePackageFiles $package)
 # Intentionally list each source entry. Never copy arbitrary files from a developer's working tree.
 $sourceFiles = $notices + @(
     '.editorconfig','.gitattributes','.gitignore','AxisTune.sln','Directory.Build.props','README.md','PLAYER-GUIDE.txt',
-    'docs/ARCHITECTURE.md','docs/VALIDATION.md','docs/RELEASE.md',
+    'docs/ARCHITECTURE.md','docs/VALIDATION.md','docs/RELEASE.md','docs/TUNING.md',
     'docs/images/start.png','docs/images/light.png','docs/images/dark.png',
     'docs/images/live.png','docs/images/response.png','docs/images/tuning.png',
+    'docs/images/tune-offline.png','docs/images/tune-natural.png','docs/images/tune-ratios.png',
+    'docs/images/tune-direction.png','docs/images/tune-device.png',
     'tools/Prepare.ps1','tools/Icon.ps1','tools/Release.ps1',
     'src/AxisTune/AxisTune.csproj','src/AxisTune/app.manifest','src/AxisTune/App.config',
     'src/AxisTune/Resources/AxisTune.ico','src/AxisTune/Controls.xaml','src/AxisTune/MainWindow.xaml',
