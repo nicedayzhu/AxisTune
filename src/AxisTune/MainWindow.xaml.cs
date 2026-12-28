@@ -183,6 +183,11 @@ namespace AxisTune
                 Say("无法注册相对鼠标输入。请重新打开程序。", true);
                 return;
             }
+            if (state.State == DriverState.Removing)
+            {
+                Say("驱动将在重启后移除。");
+                return;
+            }
             if (device?.Disabled == true)
             {
                 Say("已暂停这只鼠标的处理。可在「高级调校」的「设备」中启用。", true);
@@ -372,6 +377,8 @@ namespace AxisTune
                 Detail.Text = "检测到角度吸附或非等比设置，已暂停角度建议。";
             else if (previewOnly)
                 Detail.Text = rec.HasValue ? "点击「采用」查看校准前后的轨迹。可以复制角度或保存为本地方案。" : "只读体验可自由测量、预览和保存。所有操作都不会写入鼠标驱动。";
+            else if (state.State == DriverState.Removing)
+                Detail.Text = "请保存工作，重新启动 Windows 完成卸载。";
             else if (!state.Ready)
                 Detail.Text = state.State == DriverState.Missing ? "无需驱动即可测量和保存方案。应用到鼠标需先安装 Raw Accel。" : state.Advice;
             else if (device == null)

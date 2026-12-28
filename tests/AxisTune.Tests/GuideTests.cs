@@ -132,6 +132,10 @@ namespace AxisTune.Tests
         static TextBox FieldNamed(string name) => Descendant<TextBox>(Get<StackPanel>("TuneFields"), b => AutomationProperties.GetName(b) == name) ?? throw new InvalidOperationException("Field not found " + name);
         static void HoverTest(FrameworkElement target, string title, string shot = null)
         {
+            // ScrollToTop after a tab change is queued. Let WPF finish that layout
+            // before sending the one synthetic pointer move at the final coordinates.
+            window.UpdateLayout();
+            Pump(50);
             window.UpdateLayout();
             window.TrackHelp(HitAt(target));
             var time = Stopwatch.StartNew();
@@ -345,6 +349,8 @@ namespace AxisTune.Tests
             }
             Scenario(new Snapshot { State = DriverState.Missing }, "未安装驱动", "missing");
             Scenario(new Snapshot { State = DriverState.Restart }, "驱动未就绪", "restart");
+            Scenario(new Snapshot { State = DriverState.Removing }, "卸载待重启", "removing");
+            Scenario(new Snapshot { State = DriverState.Incomplete }, "驱动状态异常", "incomplete");
             Scenario(new Snapshot { State = DriverState.Incompatible }, "驱动版本不符", "incompatible");
             Scenario(new Snapshot { State = DriverState.Unavailable }, "无法读取驱动", "unavailable");
             Scenario(new Snapshot { State = DriverState.Ready }, "未检测到鼠标", "no-mouse");

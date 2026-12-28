@@ -60,6 +60,12 @@
 
 可选登录恢复由当前用户显式启用，在 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 创建 `AxisTune` 值。登录进程会核对偏好、注册路径和当前设备，只在驱动配置与 `DriverConfig.GetDefault()` 完全一致时恢复一个角度。最多检查 5 次，之后退出。该功能默认关闭。
 
+## 驱动安装与卸载
+
+`DriverInstallation` 分别检查系统驱动文件、鼠标类 `UpperFilters` 和 `rawaccel` 服务。服务必须使用官方路径、内核驱动类型及按需启动方式。文件按随包版本的 SHA-256 核对。启动安装器、卸载器及写入配置前会再次检查，读取失败或状态冲突时暂停操作。
+
+[上游卸载程序](https://github.com/RawAccelOfficial/rawaccel/blob/v1.7.1/uninstaller/uninstaller.cpp) 会先移除过滤项，再将驱动文件改名，安排在重启时删除。此时驱动仍可能应答。若原文件已消失、过滤项已移除且 `rawaccel.sys.tmp` 对应随包文件，界面优先显示「卸载待重启」，不再提供重复安装、卸载或写入。重启后若文件、临时文件和过滤项均不存在，只有已停止的标准服务登记，也按「未安装驱动」处理。AxisTune 不自行清理系统文件或注册表。
+
 ## 发行依赖
 
 `tools/Prepare.ps1` 使用上游 ZIP 的 SHA-256 固定下载内容，保留上游二进制并核对驱动签名。应用在加载与安装前核对对应组件的固定哈希。发行包的 `SHA256SUMS.txt` 可用来自行复核。请通过可信渠道获取外层压缩包的校验值。

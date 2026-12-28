@@ -234,7 +234,7 @@ namespace AxisTune
             entry.Focus();
             entry.SelectAll();
         }
-        void OpenDriver(object sender, RoutedEventArgs e)
+        async void OpenDriver(object sender, RoutedEventArgs e)
         {
             if (previewOnly)
             {
@@ -244,9 +244,20 @@ namespace AxisTune
                 Actions(ActionButton("知道了", Dismiss, "Primary"));
                 return;
             }
+            if (HasPanel)
+                Dismiss();
+            await RefreshAsync(true);
+            if (closing || busy || recording || HasPanel || InTune)
+                return;
             Panel("Raw Accel 驱动");
             Subtitle(state.Status + (state.Ready ? "   ·   接口 " + state.Version : ""));
             BodyText(state.Advice, 14, state.Ready ? "Ok" : "Text");
+            if (state.State == DriverState.Removing)
+            {
+                BodyText("重启前驱动仍可能生效。重启后可在这里确认「未安装驱动」。", 4, "Muted", 13);
+                Actions(ActionButton("知道了", Dismiss, "Primary"));
+                return;
+            }
             if (!string.IsNullOrWhiteSpace(state.Error) && state.State != DriverState.Missing)
                 BodyText(state.Error, 12, "Muted", 12);
             Divider();
@@ -282,25 +293,47 @@ namespace AxisTune
             string word = remove ? "卸载" : "安装";
             string note = remove ? "这会移除系统的 Raw Accel 驱动，依赖它的其他程序也会受到影响。" :
                 "这会安装一个系统级鼠标过滤驱动，可能影响所有鼠标。可以选择继续离线测量。";
-            Confirm(word + "官方驱动", note + "\n\n请在 Windows 提示中自行确认权限。操作完成后需要手动重启。", "继续" + word, () =>
+            Confirm(word + "官方驱动", note + "\n\n请在 Windows 提示中自行确认权限。操作完成后需要手动重启。", "继续" + word, () => RunSetup(remove, word));
+        }
+
+        async void RunSetup(bool remove, string word)
+        {
+            if (previewOnly || supplied != null || busy || closing)
+                return;
+            try
             {
-                if (supplied != null)
+                using var setup = Assets.RequestSetup(remove);
+                if (setup == null)
+                {
+                    Report("请查看官方" + word + "程序", "完成后请关闭官方窗口并刷新状态，再按提示重启电脑。");
                     return;
+                }
+                SetBusy(true);
+                Say("请查看官方" + word + "窗口的结果，按提示关闭窗口后会自动刷新。");
                 try
                 {
-                    if (!remove && Assets.DriverPresent)
-                    {
-                        Report("已检测到驱动", "请先刷新状态或重启电脑，避免重复安装。");
-                        return;
-                    }
-                    using (var setup = Assets.RequestSetup(remove))
-                    {
-                    }
-                    Report("已打开官方" + word + "程序", "请查看安装器中的结果。成功后保存工作并重启电脑，再打开 AxisTune。");
+                    // The upstream tools may exit with zero even on errors. Inspect actual state.
+                    await Task.Run(() => setup.WaitForExit());
                 }
-                catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { Say("已取消" + word + "。"); }
-                catch (Exception ex) { Report("无法启动" + word + "程序", ex.Message); }
-            });
+                finally
+                {
+                    if (!closing)
+                        SetBusy(false);
+                }
+                await RefreshAsync(true);
+            }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { Say("已取消" + word + "。"); }
+            catch (Exception ex)
+            {
+                await RefreshAsync(true);
+                if (!closing && !HasPanel)
+                {
+                    if (state.State == DriverState.Removing || (remove && state.State == DriverState.Missing))
+                        Report(state.Status, state.State == DriverState.Removing ? state.Advice : "未检测到驱动，无需再次卸载。");
+                    else
+                        Report("请检查" + word + "状态", ex.GetBaseException().Message);
+                }
+            }
         }
         void Settings(object sender, RoutedEventArgs e)
         {

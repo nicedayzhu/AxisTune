@@ -11,6 +11,7 @@
     <StartupObject>AxisTune.Program</StartupObject>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="System.ServiceProcess" />
     <Resource Include="Resources\AxisTune.ico" />
     <None Include="$(VendorDir)Driver\installer.exe;$(VendorDir)Driver\uninstaller.exe" Link="Driver\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(VendorDir)Driver\driver\rawaccel.sys" Link="Driver\driver\rawaccel.sys" CopyToOutputDirectory="PreserveNewest" />

@@ -13,19 +13,10 @@ namespace AxisTune.Core
     {
         public const string Site = "https://github.com/RawAccelOfficial/rawaccel/releases/tag/v1.7.1";
         public const string RuntimeUrl = "https://aka.ms/vs/17/release/vc_redist.x64.exe";
-        const string SysHash = "8A62C4DEEF2774B43A7363B352EDA79897533A1080C9C26FFEFF0559E43358D7";
+        internal const string SysHash = "8A62C4DEEF2774B43A7363B352EDA79897533A1080C9C26FFEFF0559E43358D7";
         public static string Base => AppDomain.CurrentDomain.BaseDirectory;
         public static string DriverRoot => Path.Combine(Base, "Driver");
-        public static bool DriverPresent
-        {
-            get
-            {
-                if (File.Exists(Path.Combine(Environment.SystemDirectory, "drivers", "rawaccel.sys")))
-                    return true;
-                using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\rawaccel");
-                return key != null;
-            }
-        }
+        public static bool DriverPresent => DriverInstallation.Read() != Installation.Missing;
 
         public static string Hash(byte[] bytes)
         {
@@ -62,14 +53,7 @@ namespace AxisTune.Core
         public static Process RequestSetup(bool uninstall)
         {
             InstallerFiles(DriverRoot);
-            if (uninstall)
-            {
-                var file = new FileInfo(Path.Combine(Environment.SystemDirectory, "drivers", "rawaccel.sys"));
-                if (!file.Exists || file.Length > 4194304 || Hash(File.ReadAllBytes(file.FullName)) != SysHash)
-                    throw new InvalidOperationException("系统驱动文件与本包不一致或已移除。请重启确认，其他版本请使用原有卸载工具。");
-            }
-            else if (DriverPresent)
-                throw new InvalidOperationException("已检测到驱动。请先刷新状态或重启，避免重复安装。");
+            DriverInstallation.Require(DriverInstallation.Read(), uninstall);
             var setup = Path.Combine(DriverRoot, uninstall ? "uninstaller.exe" : "installer.exe");
             return Process.Start(new ProcessStartInfo
             {

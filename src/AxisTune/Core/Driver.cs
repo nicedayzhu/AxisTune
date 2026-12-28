@@ -11,6 +11,7 @@ namespace AxisTune.Core
     // Driver API boundary. Only the production adapter writes to a system device.
     internal interface ITransport
     {
+        Installation InstallationState { get; }
         Version Check();
         List<Target> Enumerate();
         DriverConfig Read();
@@ -19,6 +20,7 @@ namespace AxisTune.Core
 
     internal sealed class RawAccelTransport : ITransport
     {
+        public Installation InstallationState => DriverInstallation.Read();
         public Version Check() => VersionHelper.ValidOrThrow();
         public List<Target> Enumerate() => MultiHandleDevice.GetList()
             .Where(d => !string.IsNullOrWhiteSpace(d.id) && d.id.Length < 200)
@@ -236,6 +238,22 @@ namespace AxisTune.Core
             var result = new Snapshot();
             try
             {
+                // The loaded driver can outlive its files. Do not treat an old
+                // in-memory interface as an installation ready for new writes.
+                var installation = io.InstallationState;
+                if (installation != Installation.Installed)
+                {
+                    result.State = installation switch
+                    {
+                        Installation.Missing => DriverState.Missing,
+                        Installation.Removing => DriverState.Removing,
+                        Installation.Different => DriverState.Incompatible,
+                        _ => DriverState.Incomplete
+                    };
+                    if (result.OfflineMeasurement)
+                        result.Targets = io.Enumerate();
+                    return result;
+                }
                 result.Targets = io.Enumerate();
                 var v = io.Check();
                 result.Version = v.ToString(3);
@@ -253,7 +271,7 @@ namespace AxisTune.Core
                     e.Message.IndexOf("newer driver", StringComparison.OrdinalIgnoreCase) >= 0)
                     result.State = DriverState.Incompatible;
                 else
-                    result.State = Assets.DriverPresent ? DriverState.Restart : DriverState.Missing;
+                    result.State = DriverState.Restart;
             }
             catch (Exception e)
             {
@@ -265,6 +283,8 @@ namespace AxisTune.Core
 
         DriverConfig Fresh(string id, string expected, out Target target)
         {
+            if (io.InstallationState != Installation.Installed)
+                throw new InvalidOperationException("驱动状态已改变。请返回首页刷新，安装或卸载后请先重启电脑。");
             io.Check();
             target = io.Enumerate().SingleOrDefault(t => t.Id == id);
             if (target == null)

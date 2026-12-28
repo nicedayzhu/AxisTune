@@ -150,6 +150,8 @@ namespace AxisTune
                 return state.State switch
                 {
                     DriverState.Missing => Explain("未安装驱动", "未检测到 Raw Accel 驱动。离线与网络无关，可以测量、预览和保存方案，鼠标手感保持不变。", "如需应用，请在普通模式下安装官方驱动并重启。"),
+                    DriverState.Removing => Explain("卸载待重启", "本次启动中，已加载的驱动仍可能影响鼠标输入。", "保存工作后重新启动 Windows，无需再次卸载。"),
+                    DriverState.Incomplete => Explain("驱动状态异常", "无法确认系统中的驱动是否完整，已暂停写入。", "请先重启 Windows，再回首页刷新。"),
                     DriverState.Restart => Explain("驱动未就绪", "检测到驱动文件，但暂时无法连接 Raw Accel。", "刚安装或卸载过驱动时，先重启 Windows，再回首页刷新。"),
                     DriverState.Incompatible => Explain("驱动版本不符", "当前驱动与本版支持的接口不匹配，已停用写入。", "在首页打开驱动管理，核对版本。请勿直接覆盖安装。"),
                     DriverState.MissingRuntime => Explain("缺少运行库", "计算组件需要微软 Visual C++ x64 运行库。", "检查运行库并重启程序。"),

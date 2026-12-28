@@ -11,7 +11,7 @@ namespace AxisTune.Core
 {
     internal enum DriverState
     {
-        Ready, Missing, Restart, Incompatible, MissingRuntime, Unavailable, BrokenFiles
+        Ready, Missing, Restart, Incompatible, MissingRuntime, Unavailable, BrokenFiles, Removing, Incomplete
     }
 
     internal sealed class Target
@@ -27,6 +27,8 @@ namespace AxisTune.Core
 
     internal sealed class Snapshot
     {
+        public const string RemovalAdvice = "请保存工作，然后重新启动 Windows 完成卸载。无需再次卸载。";
+        public const string IncompleteAdvice = "无法确认驱动文件、鼠标过滤项或服务的状态。请先重启并刷新，暂不安装或写入。";
         public DriverState State = DriverState.Unavailable;
         public string Version = "", Error = "", Fingerprint = "";
         public bool OfflineMeasurement => State == DriverState.Missing || (State == DriverState.MissingRuntime && VerifiedNoDriver);
@@ -40,6 +42,8 @@ namespace AxisTune.Core
             DriverState.Ready => "驱动已连接",
             DriverState.Missing => "未安装驱动",
             DriverState.Restart => "驱动未就绪",
+            DriverState.Removing => "卸载待重启",
+            DriverState.Incomplete => "驱动状态异常",
             DriverState.Incompatible => "驱动版本不符",
             DriverState.MissingRuntime => "缺少运行库",
             DriverState.BrokenFiles => "组件校验失败",
@@ -50,6 +54,8 @@ namespace AxisTune.Core
             DriverState.Ready => "已连接 Raw Accel。只在你确认应用时写入设置。",
             DriverState.Missing => "可以先测量和保存方案。应用到鼠标前，请安装驱动并重启电脑。",
             DriverState.Restart => "检测到了驱动文件，但没有连上驱动。安装或卸载后请先重启电脑。若仍不可用，请检查 Windows 设备状态。",
+            DriverState.Removing => RemovalAdvice,
+            DriverState.Incomplete => IncompleteAdvice,
             DriverState.Incompatible => "本版适配 Raw Accel v1.7.1 发行包中的 1.7.0 驱动接口。请勿覆盖安装其他版本。",
             DriverState.MissingRuntime => "请完整解压程序并安装微软 Visual C++ v14 x64 运行库，然后重新启动 AxisTune。",
             DriverState.BrokenFiles => "组件缺失或与发行版不一致。请重新获取完整的 AxisTune 压缩包，解压后运行。",

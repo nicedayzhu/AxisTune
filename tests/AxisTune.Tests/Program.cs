@@ -18,6 +18,7 @@ namespace AxisTune.Tests
 {
     internal sealed class MemoryTransport : ITransport
     {
+        public Installation InstallationState { get; set; } = Installation.Installed;
         public DriverConfig Data = DriverConfig.GetDefault();
         public const string A = @"HID\AXT_TEST_A";
         public const string B = @"HID\AXT_TEST_B";
@@ -184,6 +185,7 @@ namespace AxisTune.Tests
             Render("01-start");
             Expect(Get<TextBlock>("DriverStatus").Text == "未安装驱动", "UI offline, no setup launched");
             Click("DriverButton");
+            Ready();
             Render("02-driver");
             Click("ClosePane");
             Click("Help");
@@ -240,6 +242,7 @@ namespace AxisTune.Tests
             window.Close();
             MoreUi();
             TuneUi();
+            InstallationUi();
             GuideUi();
             application.Shutdown();
         }
@@ -266,6 +269,8 @@ namespace AxisTune.Tests
                     Advanced();
                 if (!args.Contains("--ui-only"))
                     TuneLogic();
+                if (!args.Contains("--ui-only"))
+                    InstallationChecks();
                 if (!args.Contains("--logic-only"))
                     Ui();
                 Console.WriteLine("PASSED " + count + " checks. No OS driver writes in this harness.");
