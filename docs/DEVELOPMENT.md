@@ -32,7 +32,9 @@ dotnet build AxisTune.sln -c Release -warnaserror
 .\tools\Prepare.ps1 -Archive .\RawAccel_v1.7.1.zip
 ```
 
-生成的程序位于 `src\AxisTune\bin\Release\net48`。本地检查界面可使用 `.\src\AxisTune\bin\Release\net48\AxisTune.exe --preview`。只读实例的设置和方案保存在 `%LOCALAPPDATA%\AxisTune\Preview`。
+生成的程序位于 `src\AxisTune\bin\Release\net48`。本地测试时，按住 <kbd>Shift</kbd> 双击 `AxisTune.exe`，或运行 `.\src\AxisTune\bin\Release\net48\AxisTune.exe --preview`。确认标题栏显示「只读体验」后再开始测试。
+
+只读窗口可与普通窗口同时运行。它将设置和方案单独保存在 `%LOCALAPPDATA%\AxisTune\Preview`，不提供驱动安装、卸载、写入或登录恢复操作，也不检查更新。两个窗口的设置页都不提供启动只读实例的入口。
 
 完整测试需要交互式 Windows 桌面会话。只运行逻辑用例时，在测试命令末尾追加 `--logic-only`。可用 `--ui-only` 检查界面，或用 `--guide-only` 单独检查参数说明。测试使用模拟设备接受写入请求，不运行安装器。详见[自动回归与实机测试范围](VALIDATION.md)。
 
