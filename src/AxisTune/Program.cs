@@ -1,14 +1,30 @@
 using AxisTune.Core;
 using System;
+using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Threading;
 using System.Windows;
+using System.Windows.Input;
 
 namespace AxisTune
 {
     internal static class Program
     {
         internal static readonly string ProductName = "AxisTune " + typeof(Program).Assembly.GetName().Version.ToString(3);
+
+        internal static bool PreviewRequested(string[] args, bool shift) =>
+            args.Length == 0 ? shift : args.Length == 1 && args[0] == "--preview";
+
+        internal static ProcessStartInfo PreviewStart()
+        {
+            var exe = Assembly.GetEntryAssembly().Location;
+            return new ProcessStartInfo(exe, "--preview")
+            {
+                UseShellExecute = false,
+                WorkingDirectory = Path.GetDirectoryName(exe)
+            };
+        }
 
         [STAThread]
         public static int Main(string[] args)
@@ -17,7 +33,7 @@ namespace AxisTune
             AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling", false);
             AppContext.SetSwitch("Switch.System.IO.BlockLongPaths", false);
             bool restore = args.Length == 1 && args[0] == "--restore";
-            bool preview = args.Length == 1 && args[0] == "--preview";
+            bool preview = PreviewRequested(args, args.Length == 0 && (Keyboard.Modifiers & ModifierKeys.Shift) != 0);
             if (args.Length != 0 && !restore && !preview)
                 return 2;
             using var mutex = new Mutex(true, preview ? @"Local\AxisTune.Preview.v1" : @"Local\AxisTune.Desktop.v1", out bool first);

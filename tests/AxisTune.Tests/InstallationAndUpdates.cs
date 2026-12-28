@@ -289,6 +289,8 @@ namespace AxisTune.Tests
             NewWindow(new Offline(), Path.Combine(root, "preview-ui"), new Preferences(), true, silent);
             Expect(requests == 0 && Get<Border>("UpdateNotice").Visibility == Visibility.Collapsed, "No network requests in preview");
             Click("SettingsButton");
+            Expect(!Elements<Button>(Get<StackPanel>("Body")).Any(x => x.Content as string == "只读体验"),
+                "Preview settings do not start nested sessions");
             PanelAction("开发者与赞助");
             Expect(requests == 0 && Get<TextBlock>("DialogTitle").Text == "开发者与赞助",
                 "Author details and artwork are available offline in preview");
@@ -302,6 +304,9 @@ namespace AxisTune.Tests
                 Pump(20);
             Click("SettingsButton");
             Render("42-settings-current");
+            var previewButton = Elements<Button>(Get<StackPanel>("Body")).Single(x => x.Content as string == "只读体验");
+            Expect(previewButton.IsVisible && previewButton.ToolTip.ToString().Contains("Shift"),
+                "Settings offer preview and explain the shortcut");
             Expect(!same.Busy && !same.Failed && !same.Available &&
                 Elements<TextBlock>(Get<StackPanel>("Body")).Any(x => x.Text == "暂无可用更新。"),
                 "Current release has a quiet status in Settings");
