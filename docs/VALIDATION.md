@@ -1,10 +1,12 @@
 # 验证和发布
 
-## AxisTune 1.0.2 的验证范围
+## AxisTune 1.0.3 的验证范围
 
 自动化回归通过 **383 项检查**。已用 .NET Framework 4.8 x64 构建，官方接口库实际执行旋转计算及配置转换。写入、故障和撤销用例的目标是内存中的配置副本。界面图片来自真实 WPF 渲染，设备和轨迹由测试提供。
 
-在 Windows 上分别从解压目录和仅含 EXE 的新目录启动只读模式，两处路径均含中文与空格。窗口正常显示、响应和退出，启动目录没有新增文件。两次启动前后的偏好、方案和更新记录未变，组件缓存的两份 DLL 与官方原件一致。未执行驱动安装、卸载、系统重启或驱动写入。
+在 Windows 上验证了三种用法，包括全新解压、单独复制 EXE，以及在测试目录中用 1.0.3 覆盖 1.0.2。三处路径均含中文与空格。通过 `--preview` 启动的窗口均能正常显示、响应和退出，启动目录没有新增文件。偏好、方案和更新记录未变，组件缓存的两份 DLL 与官方原件一致。未执行驱动安装、卸载、系统重启或驱动写入。
+
+另在独立的 WPF 测试线程模拟按住 Shift，以空参数调用发行版的实际入口。窗口标题显示「只读体验」，使用独立的 `Preview` 目录，未创建更新检查实例。该检查不向系统发送按键。
 
 **自动测试不能证明已在实体鼠标、特定游戏或赛事环境生效。** 下表列出了待验证的实机场景。虚拟机中的绝对定位输入也无法代替实体鼠标的相对位移测量。
 
@@ -52,6 +54,6 @@ dotnet build AxisTune.sln -c Release -warnaserror
 
 ## 分发清单
 
-运行 `.\tools\Release.ps1`。可传入 `-Archive` 指向原版 ZIP。发布脚本按明确的文件清单打包，任何测试失败都会停止。`dist\AxisTune-v1.0.2` 包含便携目录、Windows x64 压缩包、源码压缩包和 `SHA256SUMS.txt`。Windows 便携包根目录只有 `AxisTune.exe` 与 `README.txt`，没有嵌套目录。源码包保留单独的 `AxisTune-source` 文件夹，首次构建用准备脚本下载或手动传入官方包。
+运行 `.\tools\Release.ps1`。可传入 `-Archive` 指向原版 ZIP。发布脚本按明确的文件清单打包，任何测试失败都会停止。`dist\AxisTune-v1.0.3` 包含便携目录、Windows x64 压缩包、源码压缩包和 `SHA256SUMS.txt`。Windows 便携包根目录只有 `AxisTune.exe` 与 `README.txt`，没有嵌套目录。源码包保留单独的 `AxisTune-source` 文件夹，首次构建用准备脚本下载或手动传入官方包。
 
-向玩家提供 Windows x64 压缩包和独立的摘要文件即可。同时建议提供源码包、许可和[发布说明](RELEASE.md)。发布前在新目录解压并复核文件。在 PowerShell 中可用 `Get-FileHash -Algorithm SHA256 -LiteralPath .\AxisTune-v1.0.2-win-x64.zip` 对照摘要。不要发布开发缓存、测试配置或个人设备数据。
+向玩家提供 Windows x64 压缩包和独立的摘要文件即可。同时建议提供源码包、许可和[发布说明](RELEASE.md)。发布前在新目录解压并复核文件。在 PowerShell 中可用 `Get-FileHash -Algorithm SHA256 -LiteralPath .\AxisTune-v1.0.3-win-x64.zip` 对照摘要。不要发布开发缓存、测试配置或个人设备数据。

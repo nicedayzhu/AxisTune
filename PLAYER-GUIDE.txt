@@ -1,4 +1,4 @@
-AxisTune  1.0.2    鼠标角度校准
+AxisTune  1.0.3    鼠标角度校准
 Windows 10 / 11 · x64 · 中文便携版
 
 先试手感

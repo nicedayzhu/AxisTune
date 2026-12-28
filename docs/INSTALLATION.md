@@ -6,7 +6,7 @@
 
 AxisTune 适用于 **Windows 10 / 11 x64** 和报告相对位移的鼠标。运行环境为 [.NET Framework 4.8](https://dotnet.microsoft.com/download/dotnet-framework/net48) 和 [Visual C++ v14 x64 运行库](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)。
 
-在 [GitHub 正式版页面](https://github.com/nicedayzhu/AxisTune/releases/latest) 下载以 `-win-x64.zip` 结尾的便携包和同一版本的 `SHA256SUMS.txt`，核对摘要后解压到新目录。压缩包内只有 `AxisTune.exe` 和 `README.txt`。主程序可独立移动，快速指南可按需保留。
+在 [GitHub 正式版页面](https://github.com/nicedayzhu/AxisTune/releases/latest) 下载以 `-win-x64.zip` 结尾的便携包和同一版本的 `SHA256SUMS.txt`，核对摘要后解压。压缩包内只有 `AxisTune.exe` 和 `README.txt`。主程序可独立移动，快速指南可按需保留。
 
 双击 `AxisTune.exe` 即可测量、预览和保存方案。将校准应用到鼠标时才需要驱动。升级时请勿混用旧版 DLL、配置文件和启动脚本。
 
@@ -18,7 +18,7 @@ AxisTune 适用于 **Windows 10 / 11 x64** 和报告相对位移的鼠标。运�
 在下载目录打开 PowerShell，按实际版本替换文件名，将输出的 `Hash` 与 `SHA256SUMS.txt` 中同名文件的摘要逐位核对。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\AxisTune-v1.0.2-win-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\AxisTune-v1.0.3-win-x64.zip
 ```
 
 随包的 `rawaccel.sys` 保留微软硬件兼容性签名。AxisTune 主程序和上游安装器未签名。若摘要不一致、组件校验失败或系统策略阻止加载，请停止安装，保留系统安全设置并核对下载来源。
@@ -49,7 +49,8 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\AxisTune-v1.0.2-win-x64.zip
 ## 撤销、升级与卸载
 
 - **撤销改动**　首页可逐步撤销最近 12 次连续修改。设备断开或其他程序改写配置后，程序会阻止不匹配的撤销。只想清除旋转时，选择「归零」再应用。
-- **重启与升级**　重启后默认不恢复角度。可选的「登录时恢复角度」只会在目标设备已连接且驱动处于默认配置时尝试恢复一个角度。高级调校需手动载入。更换程序目录或升级前先关闭登录恢复。
+- **重启**　重启后默认不恢复角度。可选的「登录时恢复角度」只会在目标设备已连接且驱动处于默认配置时尝试恢复一个角度。高级调校需手动载入。
+- **升级**　从 1.0.2 升级时，退出旧版并替换原目录下的两个文件即可。更早版本请解压到新目录。若要更换目录，请先在旧版关闭已启用的登录恢复，再到新版重新启用。
 - **移除驱动**　确认其他工具不再依赖该驱动后，在「驱动管理」中运行官方卸载器并重启 Windows。删除便携目录不会卸载驱动。
 - **本地数据**　偏好、方案和配置备份存放在 `%LOCALAPPDATA%\AxisTune`。移除程序前先关闭登录恢复，按需备份本地数据。反馈问题时请遮挡设备 ID 和个人路径。
 
