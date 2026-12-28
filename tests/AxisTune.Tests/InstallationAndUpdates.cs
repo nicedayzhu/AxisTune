@@ -253,6 +253,34 @@ namespace AxisTune.Tests
             PanelAction("检查更新");
             Ready();
             Expect(toggle.IsChecked == false && !checker.Automatic, "Manual check never re-enables automatic checks");
+            PanelAction("开发者与赞助");
+            Render("40-developer-dark");
+            var targets = Elements<Button>(body).Select(b => b.ToolTip as string)
+                .Where(u => u != null && u.StartsWith("https://", StringComparison.Ordinal)).ToArray();
+            var expected = new[]
+            {
+                "https://github.com/nicedayzhu", "https://space.bilibili.com/1405728",
+                "https://github.com/nicedayzhu/AxisTune", "https://github.com/nicedayzhu/AxisTune/releases",
+                "https://github.com/nicedayzhu/AxisTune/issues", "https://afdian.com/a/nicedayzhu",
+                "https://ko-fi.com/K6C623WHCQ"
+            };
+            Expect(targets.Length == expected.Length && !expected.Except(targets).Any(),
+                "About page displays precisely the author, project and sponsor destinations");
+            var labels = Elements<TextBlock>(body).Select(t => t.Text).ToArray();
+            Expect(labels.Contains("nicedayzhu") && labels.Contains("爱发电") && labels.Contains("Ko-fi"),
+                "Both voluntary support options and author name are visible");
+            PanelAction("返回设置");
+            Expect(Get<TextBlock>("DialogTitle").Text == "设置与关于", "Return to settings from About");
+            Click("ClosePane");
+            Click("ThemeButton");
+            Click("SettingsButton");
+            PanelAction("开发者与赞助");
+            Render("39-developer");
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            Render("41-developer-compact");
+            Expect(Elements<Button>(body).Where(b => b.ToolTip is string).Count(b => b.ActualWidth >= 65) == 7,
+                "All About page links remain usable at the minimum window size");
             Click("ClosePane");
             window.Close();
             Pump(20);
@@ -260,6 +288,10 @@ namespace AxisTune.Tests
             var silent = new UpdateChecker(Path.Combine(root, "preview-check"), _ => { requests++; return Task.FromResult(Next); });
             NewWindow(new Offline(), Path.Combine(root, "preview-ui"), new Preferences(), true, silent);
             Expect(requests == 0 && Get<Border>("UpdateNotice").Visibility == Visibility.Collapsed, "No network requests in preview");
+            Click("SettingsButton");
+            PanelAction("开发者与赞助");
+            Expect(requests == 0 && Get<TextBlock>("DialogTitle").Text == "开发者与赞助",
+                "Author details and artwork are available offline in preview");
             window.Close();
             Pump(20);
 

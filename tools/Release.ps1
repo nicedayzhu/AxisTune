@@ -88,7 +88,7 @@ if ($LASTEXITCODE -ne 0 -or !(Select-String -LiteralPath $log -Pattern '^PASSED 
 foreach ($image in @('01-start','06-dark-compare','10-compact','11-compare','12-prompt','13-applied','14-live','16-natural','17-split','19-ratios','21-device','22-confirm','23-compact','24-offline','25-preview',
     '26-reason','27-style','28-decay','29-ratio','30-snap-dark','31-interval','32-compact-table','33-compact-cap','34-select-first',
     'tune-offline','tune-natural','tune-ratios','tune-direction','tune-device',
-    '35-removing','36-update','37-update-dark','38-update-settings',
+    '35-removing','36-update','37-update-dark','38-update-settings','39-developer','40-developer-dark','41-developer-compact',
     '42-settings-current')) {
     if (!(Test-Path -LiteralPath (Join-Path $qa "$image.png") -PathType Leaf)) { throw "Missing UI render: $image" }
 }
@@ -122,9 +122,11 @@ $sourceFiles = $notices + @(
     'docs/images/tune-offline.png','docs/images/tune-natural.png','docs/images/tune-ratios.png',
     'docs/images/tune-direction.png','docs/images/tune-device.png',
     'docs/images/help-ratio.png','docs/images/help-snap-dark.png','docs/images/help-offline.png',
+    'docs/images/support-afdian.png','docs/images/support-kofi.png',
     'tools/Prepare.ps1','tools/Icon.ps1','tools/Release.ps1',
     'src/AxisTune/AxisTune.csproj','src/AxisTune/app.manifest','src/AxisTune/App.config',
     'src/AxisTune/Resources/AxisTune.ico','src/AxisTune/Controls.xaml','src/AxisTune/MainWindow.xaml',
+    'src/AxisTune/Resources/Author.jpg','src/AxisTune/Resources/Afdian.png','src/AxisTune/Resources/KoFi.png','src/AxisTune/About.cs',
     'src/AxisTune/Program.cs','src/AxisTune/MainWindow.xaml.cs','src/AxisTune/Panels.cs','src/AxisTune/Plot.cs','src/AxisTune/Theme.cs',
     'src/AxisTune/Core/Assets.cs','src/AxisTune/Core/Calibration.cs','src/AxisTune/Core/Driver.cs',
     'src/AxisTune/Core/DriverInstallation.cs','src/AxisTune/Core/UpdateChecker.cs','src/AxisTune/Updates.cs',

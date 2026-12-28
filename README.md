@@ -35,6 +35,16 @@
 
 测量、预览和保存方案无需驱动。要使校准在系统中生效，需安装 [Raw Accel](https://github.com/RawAccelOfficial/rawaccel/releases/tag/v1.7.1) 并重启。驱动写入与撤销目前仅通过模拟设备验证。
 
+## 开发者与赞助
+
+[nicedayzhu](https://github.com/nicedayzhu) · [哔哩哔哩](https://space.bilibili.com/1405728)
+
+AxisTune 免费开源。如果它帮到了你，欢迎支持后续开发与维护。
+
+<a href="https://afdian.com/a/nicedayzhu"><img src="docs/images/support-afdian.png" height="36" alt="在爱发电支持开发"></a>
+&nbsp;
+<a href="https://ko-fi.com/K6C623WHCQ"><img src="docs/images/support-kofi.png" height="36" alt="在 Ko-fi 支持开发"></a>
+
 ---
 
 [开发指南](docs/DEVELOPMENT.md) · [技术原理](docs/ARCHITECTURE.md) · [验证记录](docs/VALIDATION.md) · [问题反馈](https://github.com/nicedayzhu/AxisTune/issues)

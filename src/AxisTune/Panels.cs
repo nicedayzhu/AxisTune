@@ -344,7 +344,7 @@ namespace AxisTune
             {
                 Subtitle(Program.ProductName + "   ·   只读体验");
                 BodyText("测量与调校预览都在本地完成。不会安装驱动、写入设备或更改登录启动项。体验方案单独保存，正常版的设置保持不变。");
-                Actions(ActionButton("使用帮助", () => ShowHelp(null, null)), ActionButton("打开体验目录", () => { try { Directory.CreateDirectory(home); Launch(home); } catch (Exception ex) { Report("无法打开", ex.Message); } }));
+                Actions(ActionButton("开发者与赞助", ShowAbout, "TextAction"), ActionButton("使用帮助", () => ShowHelp(null, null)), ActionButton("打开体验目录", () => { try { Directory.CreateDirectory(home); Launch(home); } catch (Exception ex) { Report("无法打开", ex.Message); } }));
                 return;
             }
             Subtitle("驱动与备份");
@@ -381,7 +381,9 @@ namespace AxisTune
             Divider();
             Subtitle(Program.ProductName);
             AddUpdateSettings();
-            Actions(ActionButton("使用帮助", () => ShowHelp(null, null)), ActionButton("许可与来源", () => Launch(Path.Combine(Assets.Base, "licenses"))));
+            Actions(ActionButton("开发者与赞助", ShowAbout, "TextAction"),
+                ActionButton("使用帮助", () => ShowHelp(null, null)),
+                ActionButton("许可与来源", () => Launch(Path.Combine(Assets.Base, "licenses"))));
         }
         void ConfigureLogin(bool enable)
         {
