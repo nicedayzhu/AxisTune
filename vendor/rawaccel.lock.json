@@ -1,0 +1,12 @@
+{
+  "version": "1.7.1",
+  "archive": "https://github.com/RawAccelOfficial/rawaccel/releases/download/v1.7.1/RawAccel_v1.7.1.zip",
+  "sha256": "770fe3ae0919ca3c4d412f58c985eb27f5434decad809f7e8206de4e8852eec4",
+  "components": {
+    "wrapper.dll": "e17d540fb0bb5e47ba7c8e01aff39f1570bfb7ef673a1ddc0bccd2a26f9efb78",
+    "Newtonsoft.Json.dll": "b624949df8b0e3a6153fdfb730a7c6f4990b6592ee0d922e1788433d276610f3",
+    "installer.exe": "b3b4948de9470a5727390ed016507b59d2c628463e42aaf1b75e906ee04f58a9",
+    "uninstaller.exe": "62090da1ecd73aa18c2119650a4384d80691fcbabb90716cf5f731ed084a51ca",
+    "driver/rawaccel.sys": "8a62c4deef2774b43a7363b352eda79897533a1080c9c26ffeff0559e43358d7"
+  }
+}

@@ -7,4 +7,6 @@ dist/
 *.suo
 *.pfx
 *.snk
-vendor/
+/vendor/**/*.dll
+/vendor/**/*.exe
+/vendor/**/*.sys
