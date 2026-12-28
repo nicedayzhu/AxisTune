@@ -16,6 +16,7 @@
   &nbsp;·&nbsp; <a href="https://github.com/nicedayzhu/AxisTune/releases">版本记录</a>
   &nbsp;·&nbsp; <a href="docs/INSTALLATION.md">使用指南</a>
   &nbsp;·&nbsp; <a href="docs/TUNING.md">高级调校</a>
+  &nbsp;·&nbsp; <a href="vendor/README.md">核验驱动来源</a>
 </p>
 
 <p align="center">
