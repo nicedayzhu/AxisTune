@@ -22,7 +22,8 @@
         <Grid.RowDefinitions><RowDefinition Height="56"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1">
             <Grid Margin="22,0,8,0">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ClipToBounds="True">
                     <Viewbox Width="29" Height="29">
                         <Canvas Width="128" Height="128">
                             <Rectangle Canvas.Left="3" Canvas.Top="3" Width="122" Height="122" RadiusX="28" RadiusY="28" Fill="#4055D5"/>
@@ -35,7 +36,23 @@
                     <Border Background="{DynamicResource Line}" Width="1" Height="18" Margin="17,0,16,0"/>
                     <TextBlock x:Name="Caption" Style="{StaticResource Small}" Text="鼠标角度校准"/>
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Border x:Name="UpdateNotice" Visibility="Collapsed" Background="{DynamicResource Tint}" CornerRadius="15"
+                            Margin="0,0,8,0" Height="30" Padding="3,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="OpenUpdate" Style="{StaticResource TextAction}" Height="26" Padding="6,0" Click="OpenRelease"
+                                    Foreground="{DynamicResource Strong}" ToolTip="在 GitHub 上查看新版" AutomationProperties.Name="查看新版">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource Symbol}" Width="12" Height="12" Margin="0,0,5,0" Data="M2 10 L10 2 M3 2 H10 V9"/>
+                                    <TextBlock x:Name="UpdateText" FontSize="12" MaxWidth="100" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="IgnoreUpdate" Style="{StaticResource Icon}" Width="24" Height="24" Foreground="{DynamicResource Strong}"
+                                    Click="IgnoreRelease" ToolTip="不再提醒这个版本" AutomationProperties.Name="不再提醒这个版本">
+                                <Path Style="{StaticResource Symbol}" Width="9" Height="9" Data="M1 1 L11 11 M11 1 L1 11"/>
+                            </Button>
+                        </StackPanel>
+                    </Border>
                     <Button x:Name="DriverButton" Style="{StaticResource Tool}" Click="OpenDriver" ToolTip="驱动状态与安装" AutomationProperties.Name="驱动管理" Margin="0,0,6,0">
                         <StackPanel Orientation="Horizontal">
                             <Ellipse x:Name="DriverDot" Width="7" Height="7" Fill="{DynamicResource Ghost}" Margin="0,0,8,0"/>

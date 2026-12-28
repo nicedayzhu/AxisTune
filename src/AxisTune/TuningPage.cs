@@ -62,6 +62,7 @@ namespace AxisTune
             tuneHash = state.Fingerprint;
             Main.Visibility = Visibility.Collapsed;
             TunePage.Visibility = Visibility.Visible;
+            DisplayUpdateNotice();
             DriverButton.IsEnabled = SettingsButton.IsEnabled = false;
             var initial = TuneConnected ? device.Tune : new Tuning();
             sourceStamp = initial.Stamp();

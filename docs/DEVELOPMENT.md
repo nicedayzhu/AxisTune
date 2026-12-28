@@ -44,6 +44,7 @@ dotnet build AxisTune.sln -c Release -warnaserror
 | [MouseInput.cs](../src/AxisTune/Core/MouseInput.cs) · [Calibration.cs](../src/AxisTune/Core/Calibration.cs) | 读取相对位移、横移分段、估计偏角与稳定性 |
 | [Driver.cs](../src/AxisTune/Core/Driver.cs) · [Models.cs](../src/AxisTune/Core/Models.cs) | 设备选择、配置备份、回读与撤销 |
 | [DriverInstallation.cs](../src/AxisTune/Core/DriverInstallation.cs) | 驱动文件、服务和鼠标过滤项的只读检测，安装与卸载前的检查 |
+| [UpdateChecker.cs](../src/AxisTune/Core/UpdateChecker.cs) · [Updates.cs](../src/AxisTune/Updates.cs) | 正式版检查、偏好存储、非阻塞提示和手动检查 |
 | [Tuning.cs](../src/AxisTune/Core/Tuning.cs) · [NativeTune.cs](../src/AxisTune/Core/NativeTune.cs) | 参数校验、方案存储、原生接口与响应采样 |
 | [TuningPage.cs](../src/AxisTune/TuningPage.cs) · [TuneGuide.cs](../src/AxisTune/TuneGuide.cs) · [TuningHints.cs](../src/AxisTune/TuningHints.cs) | 动态表单、参数文案、悬停和键盘帮助 |
 

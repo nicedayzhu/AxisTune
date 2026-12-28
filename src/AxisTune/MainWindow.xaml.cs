@@ -50,13 +50,15 @@ namespace AxisTune
         double? Advice => AdviceAllowed && session.Result != null && session.Result.Stable &&
             Angles.Valid(session.Result.Correction(baseline)) ? session.Result.Correction(baseline) : (double?)null;
 
-        internal MainWindow(string root, Preferences preferences, Journal history, IBackend testBackend = null, bool preview = false)
+        internal MainWindow(string root, Preferences preferences, Journal history, IBackend testBackend = null, bool preview = false,
+            UpdateChecker updateChecker = null)
         {
             home = root;
             prefs = preferences;
             journal = history;
             supplied = testBackend;
             previewOnly = preview;
+            updates = previewOnly ? null : updateChecker;
             InitializeComponent();
             InitTuning();
             Title = Program.ProductName + " · 鼠标角度校准";
@@ -160,6 +162,12 @@ namespace AxisTune
             }
             loading = false;
             await RefreshAsync(false);
+            if (updates != null && !closing)
+            {
+                Closed += (_, __) => updateLifetime.Cancel();
+                Activated += (_, __) => CheckForUpdates(false);
+                CheckForUpdates(false);
+            }
         }
         void DeviceChanged()
         {
@@ -332,6 +340,7 @@ namespace AxisTune
         {
             if (loading)
                 return;
+            DisplayUpdateNotice();
             bool free = !busy && !recording;
             MouseName.Text = device?.Label ?? "自动识别鼠标";
             PickDevice.ToolTip = device?.Id ?? "测量时按第一只移动的鼠标识别";

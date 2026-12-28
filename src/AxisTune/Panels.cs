@@ -55,6 +55,7 @@ namespace AxisTune
                 Stop(false);
             TunePage.IsEnabled = Main.IsEnabled = false;
             Overlay.Visibility = Visibility.Visible;
+            DisplayUpdateNotice();
             DialogTitle.Text = name;
             Body.Children.Clear();
             DialogScroll.ScrollToTop();
@@ -63,6 +64,7 @@ namespace AxisTune
         void HideDialog(object sender, RoutedEventArgs e)
         {
             Overlay.Visibility = Visibility.Collapsed;
+            DisplayUpdateNotice();
             Body.Children.Clear();
             TunePage.IsEnabled = Main.IsEnabled = true;
             Keyboard.ClearFocus();
@@ -378,7 +380,7 @@ namespace AxisTune
             Actions(login);
             Divider();
             Subtitle(Program.ProductName);
-            BodyText("独立的鼠标角度校准工具，使用 Raw Accel 官方驱动接口。本地处理测量数据，无需账户。", 0);
+            AddUpdateSettings();
             Actions(ActionButton("使用帮助", () => ShowHelp(null, null)), ActionButton("许可与来源", () => Launch(Path.Combine(Assets.Base, "licenses"))));
         }
         void ConfigureLogin(bool enable)

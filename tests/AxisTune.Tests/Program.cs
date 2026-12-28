@@ -141,9 +141,9 @@ namespace AxisTune.Tests
                 throw new InvalidOperationException("Not found " + caption);
             Click(b);
         }
-        static void NewWindow(IBackend backend, string home, Preferences prefs, bool preview = false)
+        static void NewWindow(IBackend backend, string home, Preferences prefs, bool preview = false, UpdateChecker updates = null)
         {
-            window = new MainWindow(home, prefs, new Journal(home), backend, preview)
+            window = new MainWindow(home, prefs, new Journal(home), backend, preview, updates)
             {
                 WindowStartupLocation = WindowStartupLocation.Manual,
                 Top = -16000,
@@ -242,7 +242,7 @@ namespace AxisTune.Tests
             window.Close();
             MoreUi();
             TuneUi();
-            InstallationUi();
+            InstallationAndUpdateUi();
             GuideUi();
             application.Shutdown();
         }
@@ -270,7 +270,10 @@ namespace AxisTune.Tests
                 if (!args.Contains("--ui-only"))
                     TuneLogic();
                 if (!args.Contains("--ui-only"))
+                {
                     InstallationChecks();
+                    Task.Run(UpdateChecks).GetAwaiter().GetResult();
+                }
                 if (!args.Contains("--logic-only"))
                     Ui();
                 Console.WriteLine("PASSED " + count + " checks. No OS driver writes in this harness.");

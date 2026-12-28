@@ -45,7 +45,8 @@ namespace AxisTune
                     return result;
                 }
                 var app = new Application();
-                return app.Run(new MainWindow(root, prefs, journal, preview: preview));
+                var updates = preview ? null : new UpdateChecker(root);
+                return app.Run(new MainWindow(root, prefs, journal, preview: preview, updateChecker: updates));
             }
             catch (Exception e)
             {
