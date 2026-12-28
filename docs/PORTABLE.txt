@@ -1,0 +1,24 @@
+Windows 10 / 11 x64  ·  鼠标角度校准
+
+快速开始
+
+1. 将 AxisTune.exe 解压到本地文件夹，双击启动。测量和保存方案无需安装驱动。
+2. 选中鼠标，按空格开始。保持平时的握姿，向左、向右各划三次。
+3. 显示「稳定」后，右键暂停。点「采用」查看校准预览，再按需微调。
+
+只想体验
+
+按住 Shift 打开 AxisTune.exe，或从「设置与关于」点「只读体验」。
+只读窗口不会安装驱动、应用配置或更改登录启动项，体验方案单独保存。
+
+应用与升级
+
+需要让角度在系统中生效时，才需在「驱动管理」中安装 Raw Accel 并重启 Windows。
+已安装兼容版本的用户无需重装。请确认设备和角度后再点「应用到鼠标」。
+升级时请退出旧版并使用新目录。若启用了登录恢复，先在旧版关闭，再在新版启用。
+
+运行组件与方案存放在 %LOCALAPPDATA%\AxisTune。许可原文见「设置与关于 → 许可与来源」。
+需要 .NET Framework 4.8 和 Visual C++ v14 x64 运行库。
+
+使用指南  https://github.com/nicedayzhu/AxisTune/blob/main/docs/INSTALLATION.md
+问题反馈  https://github.com/nicedayzhu/AxisTune/issues

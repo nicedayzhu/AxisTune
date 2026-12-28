@@ -45,11 +45,12 @@ function Write-ChecksumFile([string]$folder, [string[]]$paths) {
 
 function Write-ReleaseArchive([string]$dir, [string]$name, [string]$prefix) {
     $path = Join-Path $stage $name
+    $prefix = if ($prefix) { "$prefix/" } else { '' }
     $zip = [IO.Compression.ZipFile]::Open($path, [IO.Compression.ZipArchiveMode]::Create)
     $files = @(Get-RelativePackageFiles $dir)
     try {
         foreach ($file in $files) {
-            $entry = $zip.CreateEntry("$prefix/$file", [IO.Compression.CompressionLevel]::Optimal)
+            $entry = $zip.CreateEntry("$prefix$file", [IO.Compression.CompressionLevel]::Optimal)
             $entry.LastWriteTime = [DateTimeOffset]::new(2026,1,1,0,0,0,[TimeSpan]::Zero)
             $entry.ExternalAttributes = 0
             $read = [IO.File]::OpenRead((Join-Path $dir $file))
@@ -63,7 +64,7 @@ function Write-ReleaseArchive([string]$dir, [string]$name, [string]$prefix) {
     try {
         if ($zip.Entries.Count -ne $files.Count) { throw "Incomplete archive $name" }
         foreach ($file in $files) {
-            $entry = $zip.GetEntry("$prefix/$file")
+            $entry = $zip.GetEntry("$prefix$file")
             if ($null -eq $entry) { throw "Missing $file" }
             $stream = $entry.Open()
             try { $fromZip = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
@@ -81,8 +82,20 @@ function Write-ReleaseArchive([string]$dir, [string]$name, [string]$prefix) {
 dotnet build (Join-Path $root 'AxisTune.sln') -c Release -warnaserror --no-incremental --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 $log = Join-Path $qa 'tests.log'
-& $test $qa | Tee-Object -FilePath $log
-if ($LASTEXITCODE -ne 0 -or !(Select-String -LiteralPath $log -Pattern '^PASSED \d+ checks\.' -Quiet)) {
+# Run in a fresh directory with no external configuration, DLLs or setup files.
+# Never allow a development build's adjacent files to satisfy portable bindings.
+$isolated = Join-Path $stage 'isolated'
+Copy-ReleaseEntry $bin $isolated 'AxisTune.exe'
+Copy-ReleaseEntry (Split-Path -Parent $test) $isolated 'AxisTune.Tests.exe'
+Push-Location -LiteralPath $isolated
+try {
+    & (Join-Path $isolated 'AxisTune.Tests.exe') $qa | Tee-Object -FilePath $log
+    $result = $LASTEXITCODE
+} finally { Pop-Location }
+if (@(Get-ChildItem -LiteralPath $isolated -Force).Count -ne 2) {
+    throw 'Unexpected files beside the portable executable.'
+}
+if ($result -ne 0 -or !(Select-String -LiteralPath $log -Pattern '^PASSED \d+ checks\.' -Quiet)) {
     throw 'The test suite failed. No release has been published.'
 }
 foreach ($image in @('01-start','06-dark-compare','10-compact','11-compare','12-prompt','13-applied','14-live','16-natural','17-split','19-ratios','21-device','22-confirm','23-compact','24-offline','25-preview',
@@ -92,31 +105,21 @@ foreach ($image in @('01-start','06-dark-compare','10-compact','11-compare','12-
     '42-settings-current','43-preview-settings','44-licenses','45-licenses-dark')) {
     if (!(Test-Path -LiteralPath (Join-Path $qa "$image.png") -PathType Leaf)) { throw "Missing UI render: $image" }
 }
-$runtimeFiles = @(
-    'AxisTune.exe', 'AxisTune.exe.config', 'wrapper.dll', 'Newtonsoft.Json.dll',
-    'Driver/installer.exe','Driver/uninstaller.exe','Driver/driver/rawaccel.sys'
-)
 $notices = @('LICENSE','licenses/Newtonsoft.Json.txt','licenses/RawAccel.txt')
-foreach ($file in $runtimeFiles) { Copy-ReleaseEntry $bin $package $file }
-foreach ($file in $notices) { Copy-ReleaseEntry $root $package $file }
-foreach ($file in ($runtimeFiles | Select-Object -Skip 2)) {
-    $official = Join-Path (Join-Path $root 'vendor') $file
-    if ((Get-FileHash -LiteralPath $official).Hash -ne (Get-FileHash -LiteralPath (Join-Path $package $file)).Hash) {
-        throw "Unexpected binary $file"
-    }
-}
-$guide = [IO.File]::ReadAllText((Join-Path $root 'PLAYER-GUIDE.txt')).Replace([string][char]13,'')
+Copy-ReleaseEntry $isolated $package 'AxisTune.exe'
+$guide = "AxisTune $version" + [char]10 + [IO.File]::ReadAllText((Join-Path $root 'docs\PORTABLE.txt')).Replace([string][char]13,'')
 $guide = $guide.Replace([string][char]10,[Environment]::NewLine)
-[IO.File]::WriteAllText((Join-Path $package 'PLAYER-GUIDE.txt'),$guide,[Text.UTF8Encoding]::new($true))
-$shortcut = '@echo off' + [Environment]::NewLine + 'start "" "%~dp0AxisTune.exe" --preview' + [Environment]::NewLine
-[IO.File]::WriteAllText((Join-Path $package 'Preview.cmd'),$shortcut,[Text.Encoding]::ASCII)
-Write-ChecksumFile $package @(Get-RelativePackageFiles $package)
+[IO.File]::WriteAllText((Join-Path $package 'README.txt'),$guide,[Text.UTF8Encoding]::new($true))
+if (@(Get-ChildItem -LiteralPath $package -Force).Count -ne 2 -or
+    (@(Get-RelativePackageFiles $package) -join '|') -cne 'AxisTune.exe|README.txt') {
+    throw 'The Windows archive must contain exactly AxisTune.exe and README.txt.'
+}
 
 # Intentionally list each source entry. Never copy arbitrary files from a developer's working tree.
 $sourceFiles = $notices + @(
     '.editorconfig','.gitattributes','.gitignore','AxisTune.sln','Directory.Build.props','README.md','PLAYER-GUIDE.txt',
     'docs/ARCHITECTURE.md','docs/VALIDATION.md','docs/RELEASE.md','docs/TUNING.md',
-    'docs/INSTALLATION.md','docs/DEVELOPMENT.md','docs/images/axistune.png',
+    'docs/INSTALLATION.md','docs/DEVELOPMENT.md','docs/PORTABLE.txt','docs/images/axistune.png',
     'docs/images/start.png','docs/images/light.png','docs/images/dark.png',
     'docs/images/live.png','docs/images/response.png','docs/images/tuning.png',
     'docs/images/tune-offline.png','docs/images/tune-natural.png','docs/images/tune-ratios.png',
@@ -144,13 +147,13 @@ $sourceFiles = $notices + @(
 foreach ($file in $sourceFiles) { Copy-ReleaseEntry $root $source $file }
 $winZip = "$tag-win-x64.zip"
 $sourceZip = "$tag-source.zip"
-Write-ReleaseArchive $package $winZip 'AxisTune'
+Write-ReleaseArchive $package $winZip ''
 Write-ReleaseArchive $source $sourceZip 'AxisTune-source'
 Write-ChecksumFile $stage @($winZip,$sourceZip)
 $portable = Join-Path $release 'AxisTune'
 $manifest = @(Get-RelativePackageFiles $package)
 if (Test-Path -LiteralPath $portable) {
-    $extra = @(Get-RelativePackageFiles $portable | Where-Object { $_ -notin $manifest })
+    $extra = @(Get-ChildItem -LiteralPath $portable -Force | Where-Object { $_.PSIsContainer -or $_.Name -cnotin $manifest -or ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) })
     if ($extra.Count -gt 0) { throw 'The portable output contains extra files. Use a clean version-specific portable folder.' }
 }
 New-Item -ItemType Directory -Path $portable -Force | Out-Null

@@ -20,9 +20,7 @@
     <EmbeddedResource Include="..\..\LICENSE" LogicalName="AxisTune.Bundle.AxisTune.txt" />
     <EmbeddedResource Include="..\..\licenses\Newtonsoft.Json.txt;..\..\licenses\RawAccel.txt"
                       WithCulture="false" LogicalName="AxisTune.Bundle.%(Filename)%(Extension)" />
-    <None Include="$(VendorDir)Driver\installer.exe;$(VendorDir)Driver\uninstaller.exe" Link="Driver\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="$(VendorDir)Driver\driver\rawaccel.sys" Link="Driver\driver\rawaccel.sys" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\licenses\*.txt" Link="licenses\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Reference Update="wrapper;Newtonsoft.Json" Private="false" />
     <InternalsVisibleTo Include="AxisTune.Tests" />
   </ItemGroup>
   <Target Name="CheckUpstream" BeforeTargets="ResolveReferences" Condition="!Exists('$(VendorDir)wrapper.dll')">

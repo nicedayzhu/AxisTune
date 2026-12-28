@@ -1,19 +1,21 @@
 # 安装与使用
 
-[项目首页](../README.md) · [高级调校](TUNING.md) · [随包指南](../PLAYER-GUIDE.txt)
+[项目首页](../README.md) · [高级调校](TUNING.md) · [完整操作指南](../PLAYER-GUIDE.txt)
 
 ## 下载与启动
 
 AxisTune 适用于 **Windows 10 / 11 x64** 和报告相对位移的鼠标。运行环境为 [.NET Framework 4.8](https://dotnet.microsoft.com/download/dotnet-framework/net48) 和 [Visual C++ v14 x64 运行库](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)。
 
-在 [GitHub 正式版页面](https://github.com/nicedayzhu/AxisTune/releases/latest) 下载以 `-win-x64.zip` 结尾的便携包和同一版本的 `SHA256SUMS.txt`，核对摘要后解压到新目录。保留完整目录结构，选择一种启动方式。
+在 [GitHub 正式版页面](https://github.com/nicedayzhu/AxisTune/releases/latest) 下载以 `-win-x64.zip` 结尾的便携包和同一版本的 `SHA256SUMS.txt`，核对摘要后解压到新目录。压缩包内只有 `AxisTune.exe` 和 `README.txt`。主程序可独立移动，快速指南可按需保留。
 
-| 启动文件 | 模式 | 可用操作 |
+| 启动方式 | 模式 | 可用操作 |
 | --- | --- | --- |
 | `AxisTune.exe` | 普通 | 测量、预览、保存方案。驱动就绪后可确认应用或撤销 |
-| `Preview.cmd` | 只读体验 | 测量、预览、复制角度和保存体验方案。安装、写入、撤销与登录恢复入口关闭 |
+| 按住 <kbd>Shift</kbd> 打开 `AxisTune.exe`，或点击「设置与关于 → 只读体验」 | 只读体验 | 测量、预览、复制角度和保存体验方案。安装、写入、撤销与登录恢复入口关闭 |
 
-启动程序不会自动安装驱动。只读体验使用独立的方案目录。切换到普通模式前，请记下需要保留的参数。
+启动不会自动安装驱动。首次运行会将内置的两个运行库写入 `%LOCALAPPDATA%\AxisTune\Components`，后续校验通过即可复用。驱动安装与卸载文件仅在确认相应操作后展开。许可原文可在「设置与关于 → 许可与来源」离线查看。
+
+只读体验使用独立的方案目录，仍支持 `AxisTune.exe --preview`。切换到普通模式前，请记下需要保留的参数。升级时请勿混用旧版 DLL、配置文件和启动脚本。
 
 <details>
 <summary>如何核对文件与签名</summary>

@@ -44,8 +44,9 @@ dotnet build AxisTune.sln -c Release -warnaserror
 | [MouseInput.cs](../src/AxisTune/Core/MouseInput.cs) · [Calibration.cs](../src/AxisTune/Core/Calibration.cs) | 读取相对位移、横移分段、估计偏角与稳定性 |
 | [Driver.cs](../src/AxisTune/Core/Driver.cs) · [Models.cs](../src/AxisTune/Core/Models.cs) | 设备选择、配置备份、回读与撤销 |
 | [DriverInstallation.cs](../src/AxisTune/Core/DriverInstallation.cs) | 驱动文件、服务和鼠标过滤项的只读检测，安装与卸载前的检查 |
+| [Components.cs](../src/AxisTune/Core/Components.cs) · [Assets.cs](../src/AxisTune/Core/Assets.cs) | 内置组件的读取、缓存、校验、加载与官方安装工具启动 |
 | [UpdateChecker.cs](../src/AxisTune/Core/UpdateChecker.cs) · [Updates.cs](../src/AxisTune/Updates.cs) | 正式版检查、偏好存储、非阻塞提示和手动检查 |
-| [About.cs](../src/AxisTune/About.cs) | 开发者信息、项目链接与自愿赞助入口 |
+| [About.cs](../src/AxisTune/About.cs) | 开发者信息、项目链接、自愿赞助与离线许可阅读 |
 | [Tuning.cs](../src/AxisTune/Core/Tuning.cs) · [NativeTune.cs](../src/AxisTune/Core/NativeTune.cs) | 参数校验、方案存储、原生接口与响应采样 |
 | [TuningPage.cs](../src/AxisTune/TuningPage.cs) · [TuneGuide.cs](../src/AxisTune/TuneGuide.cs) · [TuningHints.cs](../src/AxisTune/TuningHints.cs) | 动态表单、参数文案、悬停和键盘帮助 |
 
@@ -61,10 +62,12 @@ dotnet build AxisTune.sln -c Release -warnaserror
 
 | 产物 | 内容 |
 | --- | --- |
-| `AxisTune\` | 解压后的便携目录，包括程序、只读启动入口、上游组件、随包指南、许可和文件摘要 |
-| `AxisTune-v<版本号>-win-x64.zip` | 面向用户的完整便携包 |
+| `AxisTune\` | 仅含 `AxisTune.exe` 与 `README.txt` 的解压目录 |
+| `AxisTune-v<版本号>-win-x64.zip` | 两个文件直接放在 ZIP 根目录。`README.txt` 由版本号和 [PORTABLE.txt](PORTABLE.txt) 生成 |
 | `AxisTune-v<版本号>-source.zip` | 源码、测试、脚本、文档及资源，不含第三方二进制文件 |
 | `SHA256SUMS.txt` | 两个压缩包的 SHA-256 摘要 |
+
+发行测试只将主程序和测试程序复制到新的隔离目录，不携带编译输出中的 DLL、配置文件或安装器。使用测试目录作为组件缓存。打包脚本检查便携包内文件名、数量和内容，遇到额外文件或目录会停止。
 
 同一版本会复用同一输出目录。核对已发布版本时，请在独立的源码目录构建，避免覆盖留存的发行文件。新增文档或图片时，同步维护脚本的 `$sourceFiles` 清单。图标已随源码提交，只有重绘应用图标时才需要运行 [Icon.ps1](../tools/Icon.ps1)。
 

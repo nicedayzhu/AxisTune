@@ -1,6 +1,6 @@
 # 高级调校怎么用
 
-适用于 [AxisTune 1.0.0](https://github.com/nicedayzhu/AxisTune/releases/tag/v1.0.0) · [返回项目首页](https://github.com/nicedayzhu/AxisTune)
+适用于 [AxisTune Windows 版](https://github.com/nicedayzhu/AxisTune/releases/latest) · [返回项目首页](https://github.com/nicedayzhu/AxisTune)
 
 **如果只是横向拉枪时准星总往上或往下偏，留在首页就够了。** 点轨迹区，按平时的握法左右各滑三次。看到「稳定」后右键暂停，点「采用」，比较灰色实测线和蓝色预览线。只读体验下可以复制角度。
 
@@ -42,7 +42,7 @@
 
 ![点击离线状态查看未安装驱动的含义及可用操作](images/help-offline.png)
 
-「只读体验」是另一项独立状态。用 `Preview.cmd` 启动时，即使电脑上已有驱动，安装、写入、撤销和登录恢复也会关闭。体验方案单独保存在 `%LOCALAPPDATA%\AxisTune\Preview`。普通模式下请按记录的数值重新设置。
+按住 <kbd>Shift</kbd> 启动 `AxisTune.exe` 或在「设置与关于」打开「只读体验」。即使电脑上已有驱动，体验窗口也会关闭安装、写入、撤销和登录恢复。体验方案单独保存在 `%LOCALAPPDATA%\AxisTune\Preview`。普通模式下请按记录的数值重新设置。
 
 [查看默认的离线预览界面](images/tune-offline.png)
 
