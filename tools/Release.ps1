@@ -89,7 +89,7 @@ foreach ($image in @('01-start','06-dark-compare','10-compact','11-compare','12-
     '26-reason','27-style','28-decay','29-ratio','30-snap-dark','31-interval','32-compact-table','33-compact-cap','34-select-first',
     'tune-offline','tune-natural','tune-ratios','tune-direction','tune-device',
     '35-removing','36-update','37-update-dark','38-update-settings','39-developer','40-developer-dark','41-developer-compact',
-    '42-settings-current')) {
+    '42-settings-current','43-preview-settings','44-licenses','45-licenses-dark')) {
     if (!(Test-Path -LiteralPath (Join-Path $qa "$image.png") -PathType Leaf)) { throw "Missing UI render: $image" }
 }
 $runtimeFiles = @(

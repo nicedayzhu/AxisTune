@@ -18,7 +18,6 @@ namespace AxisTune.Core
         internal const string InstallerHash = "B3B4948DE9470A5727390ED016507B59D2C628463E42AAF1B75E906EE04F58A9";
         internal const string UninstallerHash = "62090DA1ECD73AA18C2119650A4384D80691FCBABB90716CF5F731ED084A51CA";
         internal const string SysHash = "8A62C4DEEF2774B43A7363B352EDA79897533A1080C9C26FFEFF0559E43358D7";
-        public static string Base => AppDomain.CurrentDomain.BaseDirectory;
         public static bool DriverPresent => DriverInstallation.Read() != Installation.Missing;
 
         public static string Hash(byte[] bytes)

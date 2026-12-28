@@ -12,6 +12,10 @@ namespace AxisTune.Tests
         [MethodImpl(MethodImplOptions.NoInlining)]
         static void ComponentChecks()
         {
+            Expect(Assets.Hash(Components.Read("AxisTune.txt")) == "BD3AA9B6F30B767C7102C98448B4CEF1D14C48584468CBAED39B327615DA68A3" &&
+                Assets.Hash(Components.Read("RawAccel.txt")) == "5781F726C7CE4D8871B6F79824273E69585ED820C919A2E3D395B91EC47E8E90" &&
+                Assets.Hash(Components.Read("Newtonsoft.Json.txt")) == "D7F83BBEA3264A8E23D7739E44D9DB1A4994B357274DF6F00876EB2E623827AD",
+                "Executable includes the complete original licenses");
             Expect(!AxisTune.Program.PreviewRequested(Array.Empty<string>(), false) &&
                 AxisTune.Program.PreviewRequested(Array.Empty<string>(), true), "Shift launches a read-only session");
             Expect(AxisTune.Program.PreviewRequested(new[] { "--preview" }, false) &&

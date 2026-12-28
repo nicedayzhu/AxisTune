@@ -17,6 +17,9 @@
     <Resource Include="Resources\Author.jpg;Resources\Afdian.png;Resources\KoFi.png" />
     <EmbeddedResource Include="$(VendorDir)wrapper.dll;$(VendorDir)Newtonsoft.Json.dll;$(VendorDir)Driver\installer.exe;$(VendorDir)Driver\uninstaller.exe;$(VendorDir)Driver\driver\rawaccel.sys"
                       WithCulture="false" LogicalName="AxisTune.Bundle.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="AxisTune.Bundle.AxisTune.txt" />
+    <EmbeddedResource Include="..\..\licenses\Newtonsoft.Json.txt;..\..\licenses\RawAccel.txt"
+                      WithCulture="false" LogicalName="AxisTune.Bundle.%(Filename)%(Extension)" />
     <None Include="$(VendorDir)Driver\installer.exe;$(VendorDir)Driver\uninstaller.exe" Link="Driver\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(VendorDir)Driver\driver\rawaccel.sys" Link="Driver\driver\rawaccel.sys" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\licenses\*.txt" Link="licenses\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

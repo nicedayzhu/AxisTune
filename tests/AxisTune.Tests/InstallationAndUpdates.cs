@@ -294,6 +294,12 @@ namespace AxisTune.Tests
             PanelAction("开发者与赞助");
             Expect(requests == 0 && Get<TextBlock>("DialogTitle").Text == "开发者与赞助",
                 "Author details and artwork are available offline in preview");
+            PanelAction("返回设置");
+            PanelAction("许可与来源");
+            Expect(requests == 0 && Get<TextBlock>("DialogTitle").Text == "许可与来源",
+                "Licenses open without a browser or network access in preview");
+            PanelAction("返回设置");
+            Render("43-preview-settings");
             window.Close();
             Pump(20);
 
@@ -310,6 +316,31 @@ namespace AxisTune.Tests
             Expect(!same.Busy && !same.Failed && !same.Available &&
                 Elements<TextBlock>(Get<StackPanel>("Body")).Any(x => x.Text == "暂无可用更新。"),
                 "Current release has a quiet status in Settings");
+            PanelAction("许可与来源");
+            var licenseBody = Get<StackPanel>("Body");
+            var license = Elements<TextBox>(licenseBody).Single();
+            Expect(license.IsReadOnly && license.Text.Contains("AxisTune contributors") &&
+                license.Text.Contains("DEALINGS IN THE SOFTWARE."), "AxisTune license notice is complete");
+            Render("44-licenses");
+            PanelAction("Raw Accel");
+            Expect(license.Text.Contains("2020 a1xd") && license.Text.Contains("DEALINGS IN THE SOFTWARE.") &&
+                Elements<Button>(licenseBody).Any(b => b.ToolTip as string == Assets.Site), "Raw Accel notice and upstream URL");
+            PanelAction("Newtonsoft.Json");
+            Expect(license.Text.Contains("James Newton-King") && license.Text.Contains("DEALINGS IN THE SOFTWARE."),
+                "Json.NET license can be read in the same panel");
+            window.Width = window.MinWidth;
+            window.Height = window.MinHeight;
+            Click("ClosePane");
+            Click("ThemeButton");
+            Click("SettingsButton");
+            PanelAction("许可与来源");
+            PanelAction("Newtonsoft.Json");
+            Render("45-licenses-dark");
+            Expect(Get<ScrollViewer>("DialogScroll").ScrollableHeight < 1 &&
+                Elements<TextBox>(Get<StackPanel>("Body")).Single().ExtentHeight > 0,
+                "Compact license dialog keeps a single scrollable reading area");
+            PanelAction("返回设置");
+            Expect(Get<TextBlock>("DialogTitle").Text == "设置与关于", "License reader returns to settings");
             window.Close();
             Pump(20);
         }
