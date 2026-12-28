@@ -21,11 +21,6 @@ namespace AxisTune.Tests
             Expect(AxisTune.Program.PreviewRequested(new[] { "--preview" }, false) &&
                 !AxisTune.Program.PreviewRequested(new[] { "--restore" }, true) &&
                 !AxisTune.Program.PreviewRequested(new[] { "--unknown" }, true), "Explicit commands take priority over Shift");
-            var launch = AxisTune.Program.PreviewStart();
-            Expect(launch.FileName == System.Reflection.Assembly.GetEntryAssembly().Location &&
-                launch.Arguments == "--preview" && !launch.UseShellExecute &&
-                launch.WorkingDirectory == AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar),
-                "Preview opens the current executable without a command script");
             var folder = Components.LibraryRoot;
             Expect(Directory.GetFiles(folder).Length == 2 &&
                 !Directory.Exists(Path.Combine(Directory.GetParent(folder).FullName, "Driver")),

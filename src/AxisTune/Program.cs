@@ -1,8 +1,6 @@
 using AxisTune.Core;
 using System;
-using System.Diagnostics;
 using System.IO;
-using System.Reflection;
 using System.Threading;
 using System.Windows;
 using System.Windows.Input;
@@ -15,16 +13,6 @@ namespace AxisTune
 
         internal static bool PreviewRequested(string[] args, bool shift) =>
             args.Length == 0 ? shift : args.Length == 1 && args[0] == "--preview";
-
-        internal static ProcessStartInfo PreviewStart()
-        {
-            var exe = Assembly.GetEntryAssembly().Location;
-            return new ProcessStartInfo(exe, "--preview")
-            {
-                UseShellExecute = false,
-                WorkingDirectory = Path.GetDirectoryName(exe)
-            };
-        }
 
         [STAThread]
         public static int Main(string[] args)

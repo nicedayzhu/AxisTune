@@ -310,9 +310,12 @@ namespace AxisTune.Tests
                 Pump(20);
             Click("SettingsButton");
             Render("42-settings-current");
-            var previewButton = Elements<Button>(Get<StackPanel>("Body")).Single(x => x.Content as string == "只读体验");
-            Expect(previewButton.IsVisible && previewButton.ToolTip.ToString().Contains("Shift"),
-                "Settings offer preview and explain the shortcut");
+            var settingsButtons = Elements<Button>(Get<StackPanel>("Body")).ToArray();
+            Expect(!settingsButtons.Any(b => b.Content as string == "只读体验"),
+                "Normal settings do not offer a read-only launch");
+            Expect(new[] { "开发者与赞助", "使用帮助", "许可与来源" }.All(label =>
+                settingsButtons.Any(b => b.Content as string == label && b.IsVisible && b.IsEnabled)),
+                "About, help and license actions remain available in Settings");
             Expect(!same.Busy && !same.Failed && !same.Available &&
                 Elements<TextBlock>(Get<StackPanel>("Body")).Any(x => x.Text == "暂无可用更新。"),
                 "Current release has a quiet status in Settings");

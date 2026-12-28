@@ -337,16 +337,6 @@ namespace AxisTune
                 }
             }
         }
-        void OpenPreview()
-        {
-            if (previewOnly || supplied != null)
-                return;
-            try
-            {
-                using var preview = Process.Start(Program.PreviewStart());
-            }
-            catch (Exception ex) { Report("无法打开只读体验", ex.GetBaseException().Message); }
-        }
 
         void Settings(object sender, RoutedEventArgs e)
         {
@@ -399,10 +389,7 @@ namespace AxisTune
             Divider();
             Subtitle(Program.ProductName);
             AddUpdateSettings();
-            var preview = ActionButton("只读体验", OpenPreview);
-            preview.ToolTip = "在独立窗口中体验测量。也可按住 Shift 启动 AxisTune。";
             Actions(ActionButton("开发者与赞助", ShowAbout, "TextAction"),
-                preview,
                 ActionButton("使用帮助", () => ShowHelp(null, null)),
                 ActionButton("许可与来源", ShowLicenses));
         }
