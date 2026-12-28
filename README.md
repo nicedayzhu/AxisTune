@@ -12,8 +12,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/nicedayzhu/AxisTune/releases/download/v1.0.0/AxisTune-v1.0.0-win-x64.zip"><strong>下载 Windows 版</strong></a>
-  &nbsp;·&nbsp; <a href="https://github.com/nicedayzhu/AxisTune/releases/latest">发行说明</a>
+  <a href="https://github.com/nicedayzhu/AxisTune/releases/latest"><strong>下载 Windows 版</strong></a>
+  &nbsp;·&nbsp; <a href="https://github.com/nicedayzhu/AxisTune/releases">版本记录</a>
   &nbsp;·&nbsp; <a href="docs/INSTALLATION.md">使用指南</a>
   &nbsp;·&nbsp; <a href="docs/TUNING.md">高级调校</a>
 </p>

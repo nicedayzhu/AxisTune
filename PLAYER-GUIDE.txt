@@ -1,4 +1,4 @@
-AxisTune  1.0.0    鼠标角度校准
+AxisTune  1.0.1    鼠标角度校准
 Windows 10 / 11 · x64 · 中文便携版
 
 先试手感
@@ -98,7 +98,7 @@ AxisTune 为独立的第三方工具，未获 Raw Accel 官方背书。
 驱动接口报告 1.7.0 属于此发行包的正常版本。AxisTune 和官方安装器均未签名。
 请在可信来源核对压缩包的 SHA-256 和 licenses 文件夹内的许可后再使用。
 
-AxisTune      https://github.com/nicedayzhu/AxisTune/releases/tag/v1.0.0
+AxisTune      https://github.com/nicedayzhu/AxisTune/releases/latest
 Raw Accel     https://github.com/RawAccelOfficial/rawaccel/releases/tag/v1.7.1
 官方指南       https://github.com/RawAccelOfficial/rawaccel/blob/v1.7.1/doc/Guide.md
 .NET 4.8      https://dotnet.microsoft.com/download/dotnet-framework/net48

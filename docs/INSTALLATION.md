@@ -6,7 +6,7 @@
 
 AxisTune 适用于 **Windows 10 / 11 x64** 和报告相对位移的鼠标。运行环境为 [.NET Framework 4.8](https://dotnet.microsoft.com/download/dotnet-framework/net48) 和 [Visual C++ v14 x64 运行库](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist)。
 
-下载 [Windows x64 便携版](https://github.com/nicedayzhu/AxisTune/releases/download/v1.0.0/AxisTune-v1.0.0-win-x64.zip)，核对 [SHA-256](https://github.com/nicedayzhu/AxisTune/releases/download/v1.0.0/SHA256SUMS.txt) 后解压到新目录。保留完整目录结构，选择一种启动方式。
+在 [GitHub 正式版页面](https://github.com/nicedayzhu/AxisTune/releases/latest) 下载以 `-win-x64.zip` 结尾的便携包和同一版本的 `SHA256SUMS.txt`，核对摘要后解压到新目录。保留完整目录结构，选择一种启动方式。
 
 | 启动文件 | 模式 | 可用操作 |
 | --- | --- | --- |
@@ -18,10 +18,10 @@ AxisTune 适用于 **Windows 10 / 11 x64** 和报告相对位移的鼠标。运�
 <details>
 <summary>如何核对文件与签名</summary>
 
-在下载目录打开 PowerShell，运行以下命令，将输出的 `Hash` 与 `SHA256SUMS.txt` 中同名文件的摘要逐位核对。
+在下载目录打开 PowerShell，按实际版本替换文件名，将输出的 `Hash` 与 `SHA256SUMS.txt` 中同名文件的摘要逐位核对。
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\AxisTune-v1.0.0-win-x64.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\AxisTune-v1.0.1-win-x64.zip
 ```
 
 随包的 `rawaccel.sys` 保留微软硬件兼容性签名。AxisTune 主程序和上游安装器未签名。若摘要不一致、组件校验失败或系统策略阻止加载，请停止安装，保留系统安全设置并核对下载来源。

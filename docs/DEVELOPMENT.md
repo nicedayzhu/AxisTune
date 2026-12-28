@@ -14,7 +14,7 @@ AxisTune 是面向 Windows x64 的 WPF 桌面应用。界面和测量逻辑使�
 | [Visual C++ v14 x64 运行库](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) | 加载上游 C++/CLI 接口 |
 | PowerShell 7 | 运行依赖准备和打包脚本 |
 
-版本号、目标框架和平台来自 [Directory.Build.props](../Directory.Build.props)。复现已发布的 1.0.0 时，请从 [v1.0.0 标签](https://github.com/nicedayzhu/AxisTune/tree/v1.0.0) 或[对应的源码包](https://github.com/nicedayzhu/AxisTune/releases/download/v1.0.0/AxisTune-v1.0.0-source.zip)开始。`main` 分支还包含发布后的文档更新。
+版本号、目标框架和平台来自 [Directory.Build.props](../Directory.Build.props)。复现某个版本时，请使用[对应标签或发行源码包](https://github.com/nicedayzhu/AxisTune/releases)，避免混用其他版本的源码和构建脚本。
 
 ## 构建与测试
 
