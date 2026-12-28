@@ -2,7 +2,7 @@
 
 [项目首页](../README.md) · [安装与使用](INSTALLATION.md) · [技术原理](ARCHITECTURE.md) · [验证记录](VALIDATION.md)
 
-AxisTune 是面向 Windows x64 的 WPF 桌面应用。界面和测量逻辑使用 C# 实现。角度应用与响应预览通过 Raw Accel 官方接口完成。仓库不包含第三方预编译驱动，构建时由准备脚本提取固定版本的依赖。
+AxisTune 是面向 Windows x64 的 WPF 桌面应用。界面和测量逻辑使用 C# 实现。角度应用与响应预览通过 Raw Accel 官方接口完成。[vendor](../vendor/README.md) 记录上游发行包和组件摘要。仓库不收录上游 C++ 源码或预编译驱动。
 
 ## 构建环境
 
@@ -26,7 +26,7 @@ dotnet build AxisTune.sln -c Release -warnaserror
 .\tests\AxisTune.Tests\bin\Release\net48\AxisTune.Tests.exe .build\qa
 ```
 
-[Prepare.ps1](../tools/Prepare.ps1) 获取 [Raw Accel v1.7.1](https://github.com/RawAccelOfficial/rawaccel/releases/tag/v1.7.1)，校验官方 ZIP 和驱动文件的 SHA-256，并检查驱动签名。它将所需二进制文件提取到 `vendor`。已有原版 ZIP 时，可用以下命令替代第一步。
+[Prepare.ps1](../tools/Prepare.ps1) 获取 [Raw Accel v1.7.1](https://github.com/RawAccelOfficial/rawaccel/releases/tag/v1.7.1)，按[版本清单](../vendor/rawaccel.lock.json)校验官方 ZIP 和五个组件的 SHA-256。脚本将文件提取到 `vendor`，检查驱动签名，同时比对官方许可原文。已有原版 ZIP 时，可用以下命令替代第一步。
 
 ```powershell
 .\tools\Prepare.ps1 -Archive .\RawAccel_v1.7.1.zip
@@ -65,11 +65,15 @@ dotnet build AxisTune.sln -c Release -warnaserror
 | 产物 | 内容 |
 | --- | --- |
 | `AxisTune\` | 仅含 `AxisTune.exe` 与 `README.txt` 的解压目录 |
-| `AxisTune-v<版本号>-win-x64.zip` | 两个文件直接放在 ZIP 根目录。`README.txt` 由版本号和 [PORTABLE.txt](PORTABLE.txt) 生成 |
+| `AxisTune-v<版本号>-win-x64.zip` | 两个文件直接放在 ZIP 根目录。`README.txt` 由版本号、[快速指南](PORTABLE.txt)、核验链接和三份许可全文生成 |
 | `AxisTune-v<版本号>-source.zip` | 源码、测试、脚本、文档及资源，不含第三方二进制文件 |
 | `SHA256SUMS.txt` | 两个压缩包的 SHA-256 摘要 |
 
 发行测试只将主程序和测试程序复制到新的隔离目录，不携带编译输出中的 DLL、配置文件或安装器。使用测试目录作为组件缓存。打包脚本检查便携包内文件名、数量和内容，遇到额外文件或目录会停止。
+
+写入 `dist` 前，[发行包测试](../tests/Verify-RawAccel.Tests.ps1)调用 [Verify-RawAccel.ps1](../tools/Verify-RawAccel.ps1)，直接在便携 ZIP 中核对官方组件、驱动签名及两处许可原文。测试还会检查错误的上游 ZIP 以及分别缺少三份许可的临时副本会被拒绝。
+
+升级依赖时请先核对[上游 Release](https://github.com/RawAccelOfficial/rawaccel/releases)，同步更新[版本清单](../vendor/rawaccel.lock.json)、[应用校验值](../src/AxisTune/Core/Assets.cs)、许可和[发行依赖](ARCHITECTURE.md#发行依赖)。请在原始许可文件中维护许可正文，打包时自动收录。
 
 同一版本会复用同一输出目录。核对已发布版本时，请在独立的源码目录构建，避免覆盖留存的发行文件。新增文档或图片时，同步维护脚本的 `$sourceFiles` 清单。图标已随源码提交，只有重绘应用图标时才需要运行 [Icon.ps1](../tools/Icon.ps1)。
 

@@ -11,10 +11,10 @@ Windows 10 / 11 x64  ·  鼠标角度校准
 
 需要让角度在系统中生效时，才需在「驱动管理」中安装 Raw Accel 并重启 Windows。
 已安装兼容版本的用户无需重装。请确认设备和角度后再点「应用到鼠标」。
-从 1.0.2 升级，退出旧版后替换原目录中的两个文件即可。更早版本请解压到新目录。
+从 1.0.2 或 1.0.3 升级，退出旧版后替换原目录中的两个文件即可。更早版本请解压到新目录。
 更换目录前，若已启用「登录时恢复角度」，请先在旧版关闭，再到新版启用。
 
-运行组件与方案存放在 %LOCALAPPDATA%\AxisTune。许可原文见「设置与关于 → 许可与来源」。
+运行组件与方案存放在 %LOCALAPPDATA%\AxisTune。许可全文见本文末尾或「设置与关于 → 许可与来源」。
 需要 .NET Framework 4.8 和 Visual C++ v14 x64 运行库。
 
 使用指南  https://github.com/nicedayzhu/AxisTune/blob/main/docs/INSTALLATION.md

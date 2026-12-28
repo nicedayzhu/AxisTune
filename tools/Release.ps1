@@ -1,3 +1,4 @@
+#Requires -Version 7.0
 [CmdletBinding()]
 param([string]$Archive)
 $ErrorActionPreference = 'Stop'
@@ -105,10 +106,22 @@ foreach ($image in @('01-start','06-dark-compare','10-compact','11-compare','12-
     '42-settings-current','43-preview-settings','44-licenses','45-licenses-dark')) {
     if (!(Test-Path -LiteralPath (Join-Path $qa "$image.png") -PathType Leaf)) { throw "Missing UI render: $image" }
 }
-$notices = @('LICENSE','licenses/Newtonsoft.Json.txt','licenses/RawAccel.txt')
+$notices = [ordered]@{
+    'Raw Accel' = 'licenses/RawAccel.txt'
+    'Newtonsoft.Json' = 'licenses/Newtonsoft.Json.txt'
+    'AxisTune' = 'LICENSE'
+}
 Copy-ReleaseEntry $isolated $package 'AxisTune.exe'
 $guide = "AxisTune $version" + [char]10 + [IO.File]::ReadAllText((Join-Path $root 'docs\PORTABLE.txt')).Replace([string][char]13,'')
 $guide = $guide.Replace([string][char]10,[Environment]::NewLine)
+# Append the exact UTF-8 license text, including each upstream file's own line endings.
+$nl = [Environment]::NewLine
+$guide += "${nl}核验官方组件  https://github.com/nicedayzhu/AxisTune/tree/v$version/vendor$nl"
+$guide += "${nl}版权声明与许可原文$nl"
+foreach ($component in $notices.Keys) {
+    $guide += "${nl}--- $component ---$nl$nl"
+    $guide += [IO.File]::ReadAllText((Join-Path $root $notices[$component]))
+}
 [IO.File]::WriteAllText((Join-Path $package 'README.txt'),$guide,[Text.UTF8Encoding]::new($true))
 if (@(Get-ChildItem -LiteralPath $package -Force).Count -ne 2 -or
     (@(Get-RelativePackageFiles $package) -join '|') -cne 'AxisTune.exe|README.txt') {
@@ -116,7 +129,7 @@ if (@(Get-ChildItem -LiteralPath $package -Force).Count -ne 2 -or
 }
 
 # Intentionally list each source entry. Never copy arbitrary files from a developer's working tree.
-$sourceFiles = $notices + @(
+$sourceFiles = @($notices.Values) + @(
     '.editorconfig','.gitattributes','.gitignore','AxisTune.sln','Directory.Build.props','README.md','PLAYER-GUIDE.txt',
     'docs/ARCHITECTURE.md','docs/VALIDATION.md','docs/RELEASE.md','docs/TUNING.md',
     'docs/INSTALLATION.md','docs/DEVELOPMENT.md','docs/PORTABLE.txt','docs/images/axistune.png',
@@ -126,7 +139,8 @@ $sourceFiles = $notices + @(
     'docs/images/tune-direction.png','docs/images/tune-device.png',
     'docs/images/help-ratio.png','docs/images/help-snap-dark.png','docs/images/help-offline.png',
     'docs/images/support-afdian.png','docs/images/support-kofi.png',
-    'tools/Prepare.ps1','tools/Icon.ps1','tools/Release.ps1',
+    'vendor/README.md','vendor/rawaccel.lock.json',
+    'tools/Prepare.ps1','tools/RawAccel.ps1','tools/Verify-RawAccel.ps1','tools/Icon.ps1','tools/Release.ps1',
     'src/AxisTune/AxisTune.csproj','src/AxisTune/app.manifest','src/AxisTune/App.config',
     'src/AxisTune/Resources/AxisTune.ico','src/AxisTune/Controls.xaml','src/AxisTune/MainWindow.xaml',
     'src/AxisTune/Resources/Author.jpg','src/AxisTune/Resources/Afdian.png','src/AxisTune/Resources/KoFi.png','src/AxisTune/About.cs',
@@ -138,7 +152,7 @@ $sourceFiles = $notices + @(
     'src/AxisTune/Core/MotionTrail.cs','src/AxisTune/Core/NativeTune.cs','src/AxisTune/Core/Tuning.cs',
     'src/AxisTune/CaptureSession.cs','src/AxisTune/CurvePlot.cs','src/AxisTune/TuningPage.cs',
     'src/AxisTune/TuneGuide.cs','src/AxisTune/TuningHints.cs',
-    'tests/AxisTune.Tests/AxisTune.Tests.csproj','tests/AxisTune.Tests/Program.cs',
+    'tests/Verify-RawAccel.Tests.ps1','tests/AxisTune.Tests/AxisTune.Tests.csproj','tests/AxisTune.Tests/Program.cs',
     'tests/AxisTune.Tests/InstallationAndUpdates.cs',
     'tests/AxisTune.Tests/ComponentTests.cs',
     'tests/AxisTune.Tests/Logic.cs','tests/AxisTune.Tests/Advanced.cs',
@@ -148,6 +162,7 @@ foreach ($file in $sourceFiles) { Copy-ReleaseEntry $root $source $file }
 $winZip = "$tag-win-x64.zip"
 $sourceZip = "$tag-source.zip"
 Write-ReleaseArchive $package $winZip ''
+& (Join-Path $root 'tests/Verify-RawAccel.Tests.ps1') -Package (Join-Path $stage $winZip) -Archive $Archive
 Write-ReleaseArchive $source $sourceZip 'AxisTune-source'
 Write-ChecksumFile $stage @($winZip,$sourceZip)
 $portable = Join-Path $release 'AxisTune'
