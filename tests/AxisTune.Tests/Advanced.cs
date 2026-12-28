@@ -131,8 +131,9 @@ namespace AxisTune.Tests
             Expect(old == RawConfig.Digest(nonzero), "Undo preserves higher precision from upstream");
             var folder = Path.Combine(root, "badsetup");
             Directory.CreateDirectory(Path.Combine(folder, "driver"));
+            var originalSetup = Components.PrepareDriver(Path.Combine(root, "components-test"));
             foreach (var f in new[] { "installer.exe", "uninstaller.exe", @"driver\rawaccel.sys" })
-                File.Copy(Path.Combine(Assets.DriverRoot, f), Path.Combine(folder, f));
+                File.Copy(Path.Combine(originalSetup, f), Path.Combine(folder, f));
             Assets.InstallerFiles(folder);
             Expect(true, "Original setup bundle verified offline");
             File.WriteAllBytes(Path.Combine(folder, "extra.dll"), new byte[] { 0 });

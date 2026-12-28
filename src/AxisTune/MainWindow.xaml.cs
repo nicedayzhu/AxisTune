@@ -236,7 +236,7 @@ namespace AxisTune
             try
             {
                 if (supplied == null)
-                    Assets.Libraries(Assets.Base);
+                    Assets.Libraries(Components.LibraryRoot);
                 backend = supplied ?? Assets.Open(journal);
                 if (previewOnly)
                     backend = new PreviewBackend(backend);

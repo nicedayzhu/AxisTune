@@ -13,9 +13,12 @@ namespace AxisTune.Core
     {
         public const string Site = "https://github.com/RawAccelOfficial/rawaccel/releases/tag/v1.7.1";
         public const string RuntimeUrl = "https://aka.ms/vs/17/release/vc_redist.x64.exe";
+        internal const string WrapperHash = "E17D540FB0BB5E47BA7C8E01AFF39F1570BFB7EF673A1DDC0BCCD2A26F9EFB78";
+        internal const string JsonHash = "B624949DF8B0E3A6153FDFB730A7C6F4990B6592EE0D922E1788433D276610F3";
+        internal const string InstallerHash = "B3B4948DE9470A5727390ED016507B59D2C628463E42AAF1B75E906EE04F58A9";
+        internal const string UninstallerHash = "62090DA1ECD73AA18C2119650A4384D80691FCBABB90716CF5F731ED084A51CA";
         internal const string SysHash = "8A62C4DEEF2774B43A7363B352EDA79897533A1080C9C26FFEFF0559E43358D7";
         public static string Base => AppDomain.CurrentDomain.BaseDirectory;
-        public static string DriverRoot => Path.Combine(Base, "Driver");
         public static bool DriverPresent => DriverInstallation.Read() != Installation.Missing;
 
         public static string Hash(byte[] bytes)
@@ -23,42 +26,45 @@ namespace AxisTune.Core
             using var sha = SHA256.Create();
             return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "");
         }
-        static void Verify(string root, string file, string digest)
+        internal static void Verify(string root, string file, string digest)
         {
             string path = Path.Combine(root, file);
             var info = new FileInfo(path);
             if (!info.Exists || info.Length > 4194304 || (info.Attributes & FileAttributes.ReparsePoint) != 0 ||
                 Hash(File.ReadAllBytes(path)) != digest)
-                throw new InvalidDataException("组件校验失败，请重新解压完整的发行包。\n" + file);
+                throw new InvalidDataException("组件校验失败，请把最新版 AxisTune.exe 放在新的本地文件夹后重试。\n" + file);
         }
         public static void Libraries(string root)
         {
-            Verify(root, "wrapper.dll", "E17D540FB0BB5E47BA7C8E01AFF39F1570BFB7EF673A1DDC0BCCD2A26F9EFB78");
-            Verify(root, "Newtonsoft.Json.dll", "B624949DF8B0E3A6153FDFB730A7C6F4990B6592EE0D922E1788433D276610F3");
+            Verify(root, "wrapper.dll", WrapperHash);
+            Verify(root, "Newtonsoft.Json.dll", JsonHash);
         }
 
         public static void InstallerFiles(string directory)
         {
-            Verify(directory, "installer.exe", "B3B4948DE9470A5727390ED016507B59D2C628463E42AAF1B75E906EE04F58A9");
-            Verify(directory, "uninstaller.exe", "62090DA1ECD73AA18C2119650A4384D80691FCBABB90716CF5F731ED084A51CA");
+            Verify(directory, "installer.exe", InstallerHash);
+            Verify(directory, "uninstaller.exe", UninstallerHash);
             Verify(directory, @"driver\rawaccel.sys", SysHash);
-            foreach (string dir in new[] { directory, Path.Combine(directory, "driver") })
-            {
-                if ((File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0 ||
-                   Directory.EnumerateFiles(dir).Any(f => f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)))
-                    throw new InvalidDataException("请把发行包解压到新的本地文件夹，再运行驱动安装程序。");
-            }
+            // Only the verified installer pair, driver subdirectory and signed image
+            // belong here. Do not elevate if a cache contains any extra entries.
+            var sub = Path.Combine(directory, "driver");
+            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0 ||
+                (File.GetAttributes(sub) & FileAttributes.ReparsePoint) != 0 ||
+                Directory.EnumerateFileSystemEntries(directory).Count() != 3 ||
+                Directory.EnumerateFileSystemEntries(sub).Count() != 1)
+                throw new InvalidDataException("驱动组件目录包含异常文件，请先检查本地组件缓存。");
         }
 
         public static Process RequestSetup(bool uninstall)
         {
-            InstallerFiles(DriverRoot);
             DriverInstallation.Require(DriverInstallation.Read(), uninstall);
-            var setup = Path.Combine(DriverRoot, uninstall ? "uninstaller.exe" : "installer.exe");
+            var driverRoot = Components.PrepareDriver(Disk.DefaultRoot);
+            DriverInstallation.Require(DriverInstallation.Read(), uninstall);
+            var setup = Path.Combine(driverRoot, uninstall ? "uninstaller.exe" : "installer.exe");
             return Process.Start(new ProcessStartInfo
             {
                 FileName = setup,
-                WorkingDirectory = DriverRoot,
+                WorkingDirectory = driverRoot,
                 UseShellExecute = true,
                 Verb = "runas",
                 WindowStyle = ProcessWindowStyle.Normal

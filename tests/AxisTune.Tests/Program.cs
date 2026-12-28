@@ -254,7 +254,10 @@ namespace AxisTune.Tests
                 export = Path.GetFullPath(args.Length > 0 ? args[0] : "test-output");
                 root = Path.Combine(export, "state-" + Guid.NewGuid().ToString("N").Substring(0, 9));
                 Directory.CreateDirectory(root);
-                Assets.Libraries(AppDomain.CurrentDomain.BaseDirectory);
+                Components.Initialize(Path.Combine(root, "portable"));
+                Assets.Libraries(Components.LibraryRoot);
+                if (!args.Contains("--ui-only") && !args.Contains("--guide-only"))
+                    ComponentChecks();
                 if (!args.Contains("--ui-only"))
                     GuideLogic();
                 if (args.Contains("--guide-only"))

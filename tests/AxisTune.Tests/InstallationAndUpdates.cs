@@ -43,7 +43,7 @@ namespace AxisTune.Tests
                 "Current installation with registered mouse filter");
             Expect(DriverInstallation.Classify(Image.Ours, Image.Ours, true, system, false) != Installation.Removing,
                 "A replaced driver still on disk must not show removal");
-            var image = Path.Combine(Assets.DriverRoot, "driver", "rawaccel.sys");
+            var image = Path.Combine(Components.PrepareDriver(Path.Combine(root, "components-test")), "driver", "rawaccel.sys");
             Expect(DriverInstallation.Identify(image) == Image.Ours, "Real package driver matched read-only");
             string temp = Path.Combine(root, "sample.sys.tmp");
             Expect(DriverInstallation.Identify(temp) == Image.Absent, "Missing file distinguished from hash error");

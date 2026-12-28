@@ -130,12 +130,14 @@ $sourceFiles = $notices + @(
     'src/AxisTune/Program.cs','src/AxisTune/MainWindow.xaml.cs','src/AxisTune/Panels.cs','src/AxisTune/Plot.cs','src/AxisTune/Theme.cs',
     'src/AxisTune/Core/Assets.cs','src/AxisTune/Core/Calibration.cs','src/AxisTune/Core/Driver.cs',
     'src/AxisTune/Core/DriverInstallation.cs','src/AxisTune/Core/UpdateChecker.cs','src/AxisTune/Updates.cs',
+    'src/AxisTune/Core/Components.cs',
     'src/AxisTune/Core/Models.cs','src/AxisTune/Core/MouseInput.cs',
     'src/AxisTune/Core/MotionTrail.cs','src/AxisTune/Core/NativeTune.cs','src/AxisTune/Core/Tuning.cs',
     'src/AxisTune/CaptureSession.cs','src/AxisTune/CurvePlot.cs','src/AxisTune/TuningPage.cs',
     'src/AxisTune/TuneGuide.cs','src/AxisTune/TuningHints.cs',
     'tests/AxisTune.Tests/AxisTune.Tests.csproj','tests/AxisTune.Tests/Program.cs',
     'tests/AxisTune.Tests/InstallationAndUpdates.cs',
+    'tests/AxisTune.Tests/ComponentTests.cs',
     'tests/AxisTune.Tests/Logic.cs','tests/AxisTune.Tests/Advanced.cs',
     'tests/AxisTune.Tests/TuningTests.cs','tests/AxisTune.Tests/TuningUi.cs','tests/AxisTune.Tests/GuideTests.cs'
 )

@@ -13,6 +13,9 @@ namespace AxisTune
         [STAThread]
         public static int Main(string[] args)
         {
+            AppContext.SetSwitch("Switch.System.Windows.DoNotScaleForDpiChanges", false);
+            AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling", false);
+            AppContext.SetSwitch("Switch.System.IO.BlockLongPaths", false);
             bool restore = args.Length == 1 && args[0] == "--restore";
             bool preview = args.Length == 1 && args[0] == "--preview";
             if (args.Length != 0 && !restore && !preview)
@@ -29,10 +32,11 @@ namespace AxisTune
                 var root = preview ? Path.Combine(Disk.DefaultRoot, "Preview") : Disk.DefaultRoot;
                 var prefs = Preferences.Load(root);
                 var journal = new Journal(root);
+                if (restore && (!prefs.RestoreEnabled || !Login.IsRegistered()))
+                    return 0;
+                Components.Initialize(Disk.DefaultRoot);
                 if (restore)
                 {
-                    if (!prefs.RestoreEnabled || !Login.IsRegistered())
-                        return 0;
                     int result = Restore(prefs, journal);
                     string message = result switch
                     {
@@ -51,14 +55,14 @@ namespace AxisTune
             catch (Exception e)
             {
                 if (!restore)
-                    MessageBox.Show("无法继续操作，请重新打开并刷新驱动状态。\n\n" + e.GetBaseException().Message, "AxisTune", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("AxisTune 启动失败。请检查程序文件和本地数据目录的访问权限。\n\n" + e.GetBaseException().Message, "AxisTune", MessageBoxButton.OK, MessageBoxImage.Error);
                 return 4;
             }
         }
 
         static int Restore(Preferences prefs, Journal history)
         {
-            Assets.Libraries(Assets.Base);
+            Assets.Libraries(Components.LibraryRoot);
             var backend = Assets.Open(history);
             for (int i = 0; i < 5; i++)
             {
